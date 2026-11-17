@@ -1,0 +1,45 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {schema,labels,contains,stormWindow,exportSQL} from '../modelo.mjs';
+import {DestinationService,validPoint} from '../destino.mjs';
+const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
+const read=name=>JSON.parse(fs.readFileSync(path.join(ROOT,name),'utf8'));
+let snapshot,geometryIndex,geoByFile,sectorById,dbPool;
+function model(){return snapshot??=read('modelo.json');}
+function geo(){return geometryIndex??=read('geo-index.json');}
+function index(){if(!sectorById){const x=read('public/data/index.json');sectorById=new Map(x.sectors.map(r=>[String(r[0]),{id:r[0],city:x.cities[r[1]],risk:r[2],types:r[3],date:r[4],source:x.extra?.[r[0]]?.fonte||1}]));}return sectorById;}
+function insideAt(pos){const byFile=new Map();for(const [id,file,b] of geo())if(pos.lon>=b[0]&&pos.lon<=b[2]&&pos.lat>=b[1]&&pos.lat<=b[3]){if(!byFile.has(file))byFile.set(file,new Set());byFile.get(file).add(String(id));}
+ const found=[];for(const [file,ids] of byFile){const collection=read('public/data/'+file);for(const f of collection.features||[]){const id=String(f.properties?.objectid);if(!ids.has(id)||!contains(f.geometry,pos.lon,pos.lat))continue;const x=index().get(id);if(x&&!found.some(z=>String(z.id)===id))found.push(x);}}return found;}
+const destination=new DestinationService({insideAt});
+const env=process.env;
+async function pool(){if(dbPool)return dbPool;if(!env.TIDB_HOST||!env.TIDB_USER||!env.TIDB_PASSWORD)return null;
+ const mysql=(await import('mysql2/promise')).default;
+ return dbPool=mysql.createPool({host:env.TIDB_HOST,port:Number(env.TIDB_PORT||4000),user:env.TIDB_USER,password:env.TIDB_PASSWORD,database:env.TIDB_DATABASE||'radar_climatico_diagrama',ssl:{minVersion:'TLSv1.2',rejectUnauthorized:true},waitForConnections:true,connectionLimit:2,connectTimeout:8000});}
+
+// The snapshot is always available; TiDB is used for read-only queries when configured.
+async function tablePage(type,offset,limit){const p=await pool();if(!p)return {total:model()[type].length,registros:model()[type].slice(offset,offset+limit),origin:'snapshot'};
+ try{const [count]=await p.query('SELECT COUNT(*) AS n FROM `'+type+'`');const [rows]=await p.query('SELECT * FROM `'+type+'` ORDER BY `'+schema[type][0]+'` LIMIT ? OFFSET ?',[limit,offset]);return {total:Number(count[0].n),registros:rows,origin:'TiDB'};}catch(e){console.error('TiDB read failed',e.code||e.message);return {total:model()[type].length,registros:model()[type].slice(offset,offset+limit),origin:'snapshot'};}}
+async function forecast(pos){const q=new URLSearchParams({latitude:String(pos.lat),longitude:String(pos.lon),current:'temperature_2m,relative_humidity_2m,precipitation,weather_code',hourly:'weather_code,precipitation,precipitation_probability,wind_gusts_10m',forecast_days:'2',timezone:'UTC'});
+ const r=await fetch('https://api.open-meteo.com/v1/forecast?'+q,{signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error('Open-Meteo HTTP '+r.status);const w=await r.json();if(!w.current||!Array.isArray(w.hourly?.time))throw Error('Previsão incompleta');if(Math.abs(Date.now()-Date.parse(w.current.time+'Z'))>2*3600000)throw Error('Previsão desatualizada');return {source:'Open-Meteo — previsão modelada',data:w,fetchedAt:new Date().toISOString(),storm:stormWindow(w)};}
+function activity(){const db=model(),areas=new Map(db.AreaRisco.map(a=>[a.id_area,a]));return {status:{clima:'Registros da cópia de referência; atualização contínua indisponível na Vercel',eventos:'Catálogo salvo na cópia de referência',checkedAt:null},clima:db.DadoClimatico.slice(-30).reverse().map(r=>({...r,area:areas.get(r.id_area)})),eventos:db.EventoClimatico.slice(-30).reverse().map(r=>({...r,area:areas.get(r.id_area)})),alertas:db.Alerta.slice(-30).reverse()};}
+function reply(res,status,data,headers={}){res.statusCode=status;res.setHeader('Content-Type','application/json; charset=utf-8');res.setHeader('Cache-Control','no-store');for(const [k,v] of Object.entries(headers))res.setHeader(k,v);res.end(JSON.stringify(data));}
+function validMonitor(p){return validPoint(p)&&Number.isFinite(p.accuracy)&&p.accuracy>=0&&Number.isFinite(p.measuredAt)&&Math.abs(Date.now()-p.measuredAt)<120000;}
+export default async function handler(req,res){const url=new URL(req.url,'https://radar.invalid'),p=url.pathname;try{
+ if(req.method==='POST'&&!['/api/destino/buscar','/api/destino/consultar','/api/monitor/start','/api/monitor/stop','/api/ponto'].includes(p))return reply(res,405,{erro:'Operação de escrita indisponível nesta implantação. A base original foi preservada.'});
+ if(p==='/api/versao')return reply(res,200,{app:'RadarClimatico',build:'vercel-serverless-1',installationId:'vercel'});
+ if(p==='/api/schema')return reply(res,200,{entidades:schema,rotulos:labels,armazenamento:'Snapshot de referência; TiDB opcional somente leitura'});
+ if(p==='/api/status'){const db=model();return reply(res,200,{persistencia:{modo:env.TIDB_HOST?'TiDB configurado + snapshot':'Snapshot somente leitura',conectado:!!env.TIDB_HOST,mensagem:env.TIDB_HOST?'TiDB configurado; conexão ainda não verificada':'Sem TiDB configurado. Registros da cópia exportada, não atualizados.'},atividade:activity().status,fontes:{checkedAt:null,nextCheckAt:null,state:'Base estática exportada. Atualização automática não habilitada nesta implantação.',version:'snapshot'},monitor:{active:false,position:null,checkedAt:null,status:'Monitoramento por requisição; não permanece ativo no servidor',weather:null,inside:[],alerts:[],error:null},totais:Object.fromEntries(Object.keys(schema).map(k=>[k,db[k].length]))});}
+ if(p==='/api/modelo'){const type=url.searchParams.get('entidade');if(!schema[type])return reply(res,400,{erro:'Entidade inválida'});const offset=Math.max(0,Math.floor(Number(url.searchParams.get('offset'))||0)),limit=Math.min(100,Math.max(1,Math.floor(Number(url.searchParams.get('limit'))||20)));const page=await tablePage(type,offset,limit);return reply(res,200,{entidade:type,campos:schema[type],...page});}
+ if(p==='/api/atividade')return reply(res,200,activity());
+ if(p==='/api/destino/buscar'){const q=req.body?.q;if(typeof q!=='string'||q.trim().length<3||q.length>180)return reply(res,400,{erro:'Endereço inválido'});return reply(res,200,await destination.search(q));}
+ if(p==='/api/destino/consultar'){if(!validPoint(req.body))return reply(res,400,{erro:'Coordenadas inválidas'});return reply(res,200,await destination.consult(req.body));}
+ if(p==='/api/monitor/stop')return reply(res,200,{ok:true});
+ if(p==='/api/monitor/start'){const pos=req.body;if(!validMonitor(pos))return reply(res,400,{erro:'Localização inválida ou desatualizada'});const inside=insideAt(pos);let weather=null,error=null;try{weather=await forecast(pos);}catch(e){error=e.message;}
+ const status=error?'Previsão indisponível. Não significa ausência de risco.':pos.accuracy>100?'Localização com baixa precisão. Alertas aguardam precisão de até 100 m.':!inside.length?'Ponto fora dos setores mapeados. Não comprova ausência de risco.':weather.storm?'Tempestade prevista e setor mapeado. Acompanhe a Defesa Civil.':'Ponto em setor mapeado; sem código de tempestade nas próximas 3 horas.';
+ const alerts=!error&&pos.accuracy<=100&&weather?.storm?inside.map((a,i)=>({id_alerta:i+1,data_hora_emissao:new Date().toISOString(),tipo_alerta:'RISCO_LOCAL_E_TEMPESTADE_PREVISTA',status:'ATIVO',mensagem:`Ponto em setor de risco ${a.risk} de ${a.city?.nome||'local não informado'}. Previsão modelada de tempestade nas próximas 3 horas. Aviso do aplicativo, não oficial. Consulte a Defesa Civil.`})):[];
+ return reply(res,200,{active:true,position:{accuracy:pos.accuracy},checkedAt:new Date().toISOString(),status,weather,inside,alerts,error,limitation:'Monitoramento somente enquanto a página envia novas posições; não há serviço de alertas em segundo plano.'});}
+ if(p==='/api/ponto'){if(!validPoint(req.body))return reply(res,400,{erro:'Coordenadas inválidas'});const [weather,inside]=await Promise.all([forecast(req.body),Promise.resolve(insideAt(req.body))]);return reply(res,200,{inside,weather,manual:true});}
+ if(p==='/api/exportar-sql')return reply(res,403,{erro:'Exportação SQL pública desativada para proteger os dados. Use o backup local.'});
+ return reply(res,404,{erro:'Endpoint não encontrado'});
+ }catch(e){console.error('API error',e.message);return reply(res,503,{erro:'Consulta temporariamente indisponível: '+e.message});}}
