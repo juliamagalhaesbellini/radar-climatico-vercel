@@ -12,5 +12,11 @@
       "source": "/api/:path*",
       "destination": "/api/index.mjs"
     }
+  ],
+  "crons": [
+    {
+      "path": "/api/cron/clima",
+      "schedule": "0 9 * * *"
+    }
   ]
 }

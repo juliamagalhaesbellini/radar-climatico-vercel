@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import {timingSafeEqual} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import {schema,labels,contains,stormWindow,exportSQL} from '../modelo.mjs';
 import {DestinationService,validPoint} from '../destino.mjs';
@@ -25,7 +26,43 @@ async function forecast(pos){const q=new URLSearchParams({latitude:String(pos.la
 function activity(){const db=model(),areas=new Map(db.AreaRisco.map(a=>[a.id_area,a]));return {status:{clima:'Registros da cópia de referência; atualização contínua indisponível na Vercel',eventos:'Catálogo salvo na cópia de referência',checkedAt:null},clima:db.DadoClimatico.slice(-30).reverse().map(r=>({...r,area:areas.get(r.id_area)})),eventos:db.EventoClimatico.slice(-30).reverse().map(r=>({...r,area:areas.get(r.id_area)})),alertas:db.Alerta.slice(-30).reverse()};}
 function reply(res,status,data,headers={}){res.statusCode=status;res.setHeader('Content-Type','application/json; charset=utf-8');res.setHeader('Cache-Control','no-store');for(const [k,v] of Object.entries(headers))res.setHeader(k,v);res.end(JSON.stringify(data));}
 function validMonitor(p){return validPoint(p)&&Number.isFinite(p.accuracy)&&p.accuracy>=0&&Number.isFinite(p.measuredAt)&&Math.abs(Date.now()-p.measuredAt)<120000;}
+
+// Sincronização diária de previsões modeladas (não medições nem alertas oficiais).
+// O CRON_SECRET é validado na rota antes de qualquer consulta externa ou escrita.
+async function syncForecasts(){
+ const p=await pool();if(!p)throw Error('TiDB não configurado');
+ const [areas]=await p.query('SELECT id_area,latitude,longitude FROM `AreaRisco` WHERE latitude IS NOT NULL AND longitude IS NOT NULL ORDER BY id_area LIMIT 8');
+ let inserted=0,existing=0,failed=0;
+ for(const area of areas){
+  try{
+   const q=new URLSearchParams({latitude:String(area.latitude),longitude:String(area.longitude),current:'temperature_2m,relative_humidity_2m,precipitation',timezone:'UTC'});
+   const r=await fetch('https://api.open-meteo.com/v1/forecast?'+q,{signal:AbortSignal.timeout(10000)});
+   if(!r.ok)throw Error('Open-Meteo HTTP '+r.status);
+   const w=await r.json();const c=w.current;
+   if(!c||!/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(c.time))throw Error('Previsão inválida');
+   const hour=c.time.replace('T',' ')+':00';
+   if(Math.abs(Date.now()-Date.parse(c.time+'Z'))>2*3600000)throw Error('Previsão desatualizada');
+   const [old]=await p.execute('SELECT id_dado_climatico FROM `DadoClimatico` WHERE id_area=? AND id_fonte=4 AND data_hora=? LIMIT 1',[area.id_area,hour]);
+   if(old.length){existing++;continue;}
+   await p.execute('INSERT INTO `DadoClimatico` (data_hora,precipitacao,temperatura,umidade,nivel_rio,id_area,id_fonte) VALUES (?,?,?,?,NULL,?,4)',[hour,c.precipitation??null,c.temperature_2m??null,c.relative_humidity_2m??null,area.id_area]);
+   inserted++;
+  }catch(e){failed++;console.error('Sync area failed',area.id_area,e.message);}
+ }
+ return {consulted:areas.length,inserted,existing,failed,source:'Open-Meteo (dados modelados, não medições)',at:new Date().toISOString()};
+}
+
 export default async function handler(req,res){const url=new URL(req.url,'https://radar.invalid'),p=url.pathname;try{
+ if(p==='/api/cron/clima'){
+  if(req.method!=='GET')return reply(res,405,{erro:'Método não permitido'});
+  const secret=env.CRON_SECRET;
+  const authorization=req.headers?.authorization;
+  if(!secret||typeof authorization!=='string')return reply(res,401,{erro:'Não autorizado'});
+  const received=Buffer.from(authorization);
+  const expected=Buffer.from('Bearer '+secret);
+  if(received.length!==expected.length||!timingSafeEqual(received,expected))return reply(res,401,{erro:'Não autorizado'});
+  const result=await syncForecasts();
+  return reply(res,result.failed?207:200,{ok:result.failed===0,...result});
+ }
  if(req.method==='POST'&&!['/api/destino/buscar','/api/destino/consultar','/api/monitor/start','/api/monitor/stop','/api/ponto'].includes(p))return reply(res,405,{erro:'Operação de escrita indisponível nesta implantação. A base original foi preservada.'});
  if(p==='/api/versao')return reply(res,200,{app:'RadarClimatico',build:'vercel-serverless-1',installationId:'vercel'});
  if(p==='/api/schema')return reply(res,200,{entidades:schema,rotulos:labels,armazenamento:'Snapshot de referência; TiDB opcional somente leitura'});
