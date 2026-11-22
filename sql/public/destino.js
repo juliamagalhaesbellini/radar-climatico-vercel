@@ -44,17 +44,36 @@
  guidance.append(make('p','Orientação prática: confira os horários com maior chuva no gráfico, evite travessias alagadas e encostas durante chuva intensa, acompanhe a Defesa Civil e os avisos do INMET. Não há garantia de segurança para deslocamentos.','privacy-note'));
  root.append(guidance);
  const dash=make('div',undefined,'destination-dashboard');
- const bars=make('div',undefined,'destination-bars');bars.setAttribute('role','img');bars.setAttribute('aria-label','Gráfico de barras da chuva prevista por hora na janela escolhida. Passe o mouse ou toque em cada barra para ver detalhes.');
- const maxRain=Math.max(1,...rows.map(r=>Number.isFinite(r.rain)?r.rain:0));
- for(const [i,r] of rows.entries()){
-  const hour=make('div',undefined,'destination-hour'+(r.rain>=10?' danger':''));
-  const v=Math.max(0,Number.isFinite(r.rain)?r.rain:0);
-  const value=make('span',v>=1?fmt(v):'');
-  const block=make('i',undefined,'destination-hour-bar');block.style.height=Math.max(3,Math.round(v/maxRain*155))+'px';
-  hour.title=stamp(r.start)+' — chuva '+fmt(r.rain,' mm')+', temperatura '+fmt(r.temperature,' °C')+', chance '+fmt(r.probability,'%');
-  hour.setAttribute('aria-label',hour.title);hour.append(value,block,make('small',i%Math.max(1,Math.round(rows.length/12))===0?new Date(r.start).toLocaleTimeString('pt-BR',{timeZone:w.timezone,hour:'2-digit',minute:'2-digit'}):''));bars.append(hour);
+ const bars=make('div',undefined,'destination-bars');bars.setAttribute('role','list');bars.setAttribute('aria-label','Gráfico de barras da chuva prevista por hora na janela escolhida. Passe o mouse ou toque em cada barra para ver detalhes.');
+ // Faixas didáticas por volume horário; NÃO são limiares oficiais de aviso.
+ const rainClass=v=>v<0.1?'sem-chuva':v<2.5?'fraca':v<10?'moderada':v<25?'forte':'intensa';
+ const rainLabel={ 'sem-chuva':'Sem chuva significativa',fraca:'Chuva fraca',moderada:'Chuva moderada',forte:'Chuva forte',intensa:'Chuva muito intensa'};
+ const values=rows.map(r=>Number.isFinite(r.rain)?Math.max(0,r.rain):0);
+ const maxRain=Math.max(1,...values),axisMax=Math.ceil(maxRain*2)/2;
+ const peakIndex=values.indexOf(Math.max(...values));const peak=rows[peakIndex];
+ const summary=make('div',undefined,'v9-rain-overview');
+ const sumCard=(label,value,note)=>{const a=make('div',undefined,'v9-rain-summary');a.append(make('span',label),make('strong',value),make('small',note));return a;};
+ summary.append(sumCard('Maior chuva por hora',fmt(values[peakIndex],' mm'),stamp(peak.start)),
+   sumCard('Chuva acumulada prevista',fmt(values.reduce((a,b)=>a+b,0),' mm'),'Soma dos intervalos apresentados'),
+   sumCard('Maior chance de chuva',probs.length?fmt(Math.max(...probs),'%'):'Não informada','Probabilidade em uma hora do período'));
+ const legend=make('div',undefined,'v9-rain-legend');legend.setAttribute('aria-label','Legenda didática das cores por volume de chuva por hora');
+ for(const [level,label] of [['sem-chuva','Sem chuva'],['fraca','Fraca: 0,1 a 2,4 mm'],['moderada','Moderada: 2,5 a 9,9 mm'],['forte','Forte: 10 a 24,9 mm'],['intensa','Muito intensa: 25 mm ou mais']]){
+   const item=make('span',undefined,'v9-rain-legend-item');const dot=make('i',undefined,'v9-rain-color '+level);dot.setAttribute('aria-hidden','true');item.append(dot,make('span',label));legend.append(item);
  }
- const head=make('h4','Chuva prevista por hora');dash.append(head,bars,make('p','Barras azuis: chuva horária modelada. Barras laranja: ao menos 10 mm/h (destaque do aplicativo, não alerta oficial).','destination-chart-legend'));
+ for(const [i,r] of rows.entries()){
+  const v=values[i],level=rainClass(v);
+  const hour=make('div',undefined,'destination-hour v9-rain-'+level);
+  const value=make('span',v>=0.1?fmt(v):'');
+  const block=make('i',undefined,'destination-hour-bar');block.style.height=Math.max(3,Math.round(v/axisMax*155))+'px';
+  hour.title=stamp(r.start)+' — '+rainLabel[level]+': '+fmt(r.rain,' mm')+' na hora; chance de chuva: '+fmt(r.probability,'%')+'; temperatura: '+fmt(r.temperature,' °C');
+  hour.tabIndex=0;hour.setAttribute('role','listitem');hour.setAttribute('aria-label',hour.title);
+  hour.append(value,block,make('small',i%Math.max(1,Math.round(rows.length/12))===0?new Date(r.start).toLocaleTimeString('pt-BR',{timeZone:w.timezone,hour:'2-digit',minute:'2-digit'}):''));bars.append(hour);
+ }
+ const graph=make('div',undefined,'v9-rain-graph');
+ const axis=make('div',undefined,'v9-rain-axis');axis.setAttribute('aria-hidden','true');axis.append(make('span',fmt(axisMax)+' mm'),make('span',fmt(axisMax/2)+' mm'),make('span','0 mm'));
+ graph.append(axis,bars);
+ const head=make('h4','Quando e quanto vai chover?');
+ dash.append(head,make('p','Volume previsto em cada hora. Passe o mouse ou toque em uma barra para ver horário, chance de chuva e temperatura.','v9-rain-intro'),summary,legend,graph,make('p','Cores e faixas de intensidade são uma explicação criada pelo Radar Climático e NÃO equivalem aos níveis de alerta oficiais do INMET. Previsão modelada, sujeita a atualização.','destination-chart-legend'));
  const cards=make('div',undefined,'destination-forecast-cards');
  const sample=rows.filter((_,i)=>i%Math.max(1,Math.ceil(rows.length/8))===0).slice(0,8);
  for(const r of sample){const a=make('article');a.append(make('span',stamp(r.start)),make('b',fmt(r.temperature,' °C')),make('span',code(r.code)),make('span','Chuva: '+fmt(r.rain,' mm')+' · chance: '+fmt(r.probability,'%')));cards.append(a);}

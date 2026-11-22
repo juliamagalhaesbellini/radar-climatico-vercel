@@ -1,0 +1,13 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+const html=fs.readFileSync('public/index.html','utf8');
+const css=fs.readFileSync('public/ajustes-v10.css','utf8');
+const js=fs.readFileSync('public/ajustes-v10.js','utf8');
+const source=fs.readFileSync('public/fonte.js','utf8');
+const vercel=JSON.parse(fs.readFileSync('vercel.json','utf8'));
+test('legend appears outside the map overlay and inside map-primary',()=>{const primary=html.indexOf('<div class="map-primary">');const wrap=html.indexOf('id="map-wrap"',primary);const legend=html.indexOf('id="map-legend-unified"',wrap);const aside=html.indexOf('<aside class="insights">',legend);assert.ok(primary>0&&primary<wrap&&wrap<legend&&legend<aside);});
+test('map leaf container gets resize observer and invalidateSize',()=>{assert.match(js,/ResizeObserver/);assert.match(js,/invalidateSize/);assert.match(css,/#explorar #map-wrap/);});
+test('source cards open styled internal source page',()=>{for(const key of ['sgb','ibge','inmet','geosampa','openmeteo','nasa'])assert.ok(html.includes('/fonte.html?origem='+key));assert.ok(!html.includes('href="https://geoportal.sgb.gov.br/server/rest/services/'));assert.match(source,/ibge:\{name:/);});
+test('activity cards avoid fixed narrow scrolling',()=>{assert.match(css,/max-height:none!important/);assert.match(css,/overflow:visible!important/);});
+test('Vercel forwards api to function, not raw source',()=>{assert.equal(vercel.rewrites[0].destination,'/api/index');});

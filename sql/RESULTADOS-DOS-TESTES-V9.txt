@@ -1,0 +1,22 @@
+RADAR CLIMÁTICO V9 — RELATÓRIO DE VERIFICAÇÃO (22/11/2026)
+
+30 testes anteriores + 1 novo teste específico de recorte = 31/31 aprovados.
+Inclui controles sobre:
+- rota /api/index da Vercel;
+- cálculo de recorte visível (pontos dentro/fora do mapa);
+- proporção por grau de risco no recorte visível;
+- distância aproximada até ponto cadastrado de referência;
+- descrição da limitação de distância até ponto, e não perímetro;
+- classes visuais do gráfico de chuva e menção de não ser classificação oficial;
+- fallback de previsão do GPS;
+- reagendamento das atualizações pesadas do mapa;
+- testes anteriores das fontes INMET, NASA e TiDB (por lógica/mocks).
+
+TODOS os testes de sintaxe dos arquivos JavaScript do projeto passaram.
+
+Não foi possível realizar teste automatizado de interface em navegador remoto:
+este ambiente bloqueia navegação para a instância de desenvolvimento local.
+O INP e a localização do navegador só podem ser conferidos no Preview real,
+assim como os dados meteorológicos e alertas oficiais atuais.
+
+Esta entrega não altera os registros do TiDB.
