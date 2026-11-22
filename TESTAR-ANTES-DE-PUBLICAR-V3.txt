@@ -1,0 +1,26 @@
+RADAR CLIMÁTICO — AJUSTES V3 PARA PREVIEW
+
+A versão de produção (branch main) NÃO foi alterada por este pacote.
+
+CORREÇÕES
+- A pesquisa de endereço do mapa centraliza automaticamente no primeiro resultado e permite escolher outro.
+- Quando o filtro principal não encontra setores, tenta localizar geograficamente o termo, sem inventar setores.
+- As informações meteorológicas mostram cartões de temperatura indisponível em vez de desaparecer.
+- Quando a previsão não chega pelo servidor, o navegador tenta a consulta direta à Open-Meteo.
+- Informações do El Niño exibem localização/descrição legível da região Niño 3.4.
+- O GPS deixa de recentralizar continuamente o mapa a cada nova leitura.
+
+TESTES OBRIGATÓRIOS NA VERCEL PREVIEW
+1) Cidade Ademar, São Paulo, SP na busca geográfica; confira a localização do marcador.
+2) São Paulo, SP na consulta de destino; confira se agora há temperatura, máxima, mínima e horários.
+3) Nova Friburgo, RJ em Alertas por localização → Buscar local → selecionar o resultado.
+4) El Niño: mapa do Pacífico, município, previsões datadas e avisos.
+5) Testar no celular e confirmar que o mapa não muda de posição sem nova pesquisa.
+6) Verificar browser Console e Network se a temperatura ainda ficar indisponível.
+
+IMPORTANTES LIMITAÇÕES
+- Serviços externos (Photon, Open-Meteo, INMET) podem falhar ou limitar requisições.
+- Os testes automatizados locais NÃO comprovam disponibilidade desses serviços na Vercel.
+- Uma cidade sem setor cadastrado NÃO significa que não há risco.
+- Não confunda dados modelados de temperatura com medições em estação local.
+- Não execute SQL: esta atualização não altera o TiDB.
