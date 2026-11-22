@@ -1,0 +1,19 @@
+Radar Climático V6 — PREVIEW, NÃO PRODUÇÃO
+
+Mudanças desta versão:
+- Mostra mapa de anomalias publicado diretamente pela NOAA (requer conexão e liberação do site NOAA).
+- Retira a visualização de categoria/tabela na seção Base de Dados; conserva contagens confirmadas pela API, com histórico de última auditoria.
+- Oculta busca duplicada no topo do mapa; endereço se pesquisa no localizador, e os filtros permanecem independentes.
+- Reforça alinhamento da legenda e adiciona botão Redefinir filtros.
+- Explica limites da consulta INMET, inclui acesso ao portal oficial.
+- Acrescenta explicação de status parcial e diferencia GPS/manual.
+
+LIMITAÇÕES PENDENTES DE VERIFICAÇÃO:
+- Não se confirmou estabilidade do endpoint /api/status, /api/modelo, /api/atividade nem autenticação TiDB no ambiente Preview.
+- A API alternativa da Open-Meteo não comprova disponibilidade do serviço INMET.
+- O mapa de anomalias NOAA é externo e pode falhar se a rede bloquear a imagem.
+- Os números históricos do TiDB são declarados como conferência manual de 22/11/2026.
+- Testar no Preview com as variáveis de ambiente configuradas antes de integrar em main.
+- Verificar DevTools > Network nas respostas /api/status e /api/modelo caso as contagens fiquem em branco.
+
+Nenhum SQL requerido. Não publicar em main sem validação dos fluxos e do monitoramento GPS.

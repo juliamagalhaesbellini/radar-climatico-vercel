@@ -1,0 +1,41 @@
+RADAR CLIMÁTICO — V5 CORREÇÕES DE CONECTIVIDADE E VISUAL
+22/11/2026
+
+ESTE PACOTE DEVE SER PUBLICADO PRIMEIRO NA BRANCH teste-radar-2026.
+NÃO publicar diretamente em main e NÃO executar SQL adicional.
+
+ALTERAÇÕES
+1. Consultas de destino, El Niño e localização manual tentam fontes públicas alternativas quando a API do servidor não responde.
+2. Dados meteorológicos são consultados diretamente da Open-Meteo com valores e data; não são inventados.
+3. INMET e setores geográficos são expressamente indicados como NÃO VERIFICADOS quando a consulta é direta e não passa pela API.
+4. GPS: caso a API de monitoramento falhe, apresenta previsão pontual direta quando acessível; isso não comprova monitoramento de alertas oficiais nem notificações contínuas.
+5. Painel de clima e ocorrências tenta dados públicos atualizados da Open-Meteo e NASA EONET quando a API principal falha. Dados antigos do TiDB não são tratados como atuais.
+6. Legenda do mapa alinhada e segunda fonte de mapa de ruas em caso de falha de carregamento dos mosaicos.
+7. Janela inicial do banner abre no começo do texto, sem iniciar no final.
+8. A API não tenta mais executar curl, que não é confiável em funções serverless da Vercel.
+9. Cartões de temperaturas máxima e mínima consideram a temperatura atual estimada.
+
+BACKUP / PUBLICAÇÃO
+A. Preserve a branch main como backup do código oficial.
+B. Selecione no GitHub Desktop a branch teste-radar-2026.
+C. Substitua os arquivos pela pasta do projeto extraída, SEM excluir .git.
+D. Faça Commit com título 'Radar Climático V5 - Correções de conectividade'.
+E. Faça Push origin. Abra Deployments na Vercel e selecione o Preview V5.
+F. Somente depois de validar a prévia, decida se será feito merge para main.
+
+ROTEIRO DE TESTES NA PREVIEW
+1. Em 'Clima no destino', busque 'Nova Friburgo, RJ' e 'Avenida Paulista, São Paulo'. Confirme ponto e clique Consultar.
+2. Verifique temperaturas e horário de consulta. Se nenhuma fonte responder, deve ser exibida indisponibilidade, NÃO números antigos.
+3. Em 'El Niño', selecione RJ, digite Nova Friburgo, confira localização, tendências, informações datadas e aviso de limitação quando INMET não responder.
+4. Em 'Alertas', selecione explicitamente GPS e autorize localização. Depois selecione Manual e digite Nova Friburgo. Os modos não devem ser confundidos.
+5. Em 'Explore o mapa', digite uma cidade/bairro sem setores e confirme se a busca de local geográfico oferece referência mesmo sem setor.
+6. Verifique alinhamento das cores e quantidades na legenda.
+7. Reabra o banner via Sobre o projeto e confirme que aparece no início.
+8. Consulte Clima, ocorrências e avisos, com indicadores de fonte e horário.
+9. Faça os mesmos testes em celular.
+
+LIMITAÇÕES
+- Não é possível garantir que serviços externos (Photon, Open-Meteo, NASA, INMET, OSM, CARTO) estarão disponíveis; proxies e bloqueios de rede podem interferir.
+- Se a API principal estiver indisponível, informações de TiDB, setores e avisos INMET podem ficar sem verificação. A alternativa apresenta claramente essa limitação.
+- Notificações de GPS dependem de navegador/Windows e somente funcionam sob condições de permissão e página aberta. A alternativa direta de previsão não substitui monitoramento contínuo.
+- Testes realizados: 13 testes automatizados de código aprovados e análise de sintaxe JavaScript/Node concluída. Teste de interface real na Vercel e fontes reais AINDA É NECESSÁRIO.

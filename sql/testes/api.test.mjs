@@ -1,0 +1,8 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import handler from '../api/index.mjs';
+const fetchBefore=global.fetch;
+const makeRes=()=>({statusCode:200,headers:{},setHeader(k,v){this.headers[k]=v;},end(s){this.payload=JSON.parse(s);}});
+test('API distingue banco configurado de conexão verificada',async()=>{global.fetch=async()=>({ok:true,json:async()=>({events:[]})});try{const res=makeRes();await handler({url:'/api/status',method:'GET',headers:{}},res);assert.equal(res.statusCode,200);assert.equal(typeof res.payload.persistencia.conectado,'boolean');assert.equal(res.payload.persistencia.conectado,false);assert.equal(res.payload.monitor.active,false);}finally{global.fetch=fetchBefore;}});
+test('API de atividade informa origem e não falsifica atualização oficial',async()=>{global.fetch=async()=>({ok:true,json:async()=>({events:[]})});try{const res=makeRes();await handler({url:'/api/atividade?refresh=1',method:'GET',headers:{}},res);assert.equal(res.statusCode,200);assert.ok(Array.isArray(res.payload.clima));assert.ok(res.payload.status.clima);assert.ok(res.payload.status.nasa);}finally{global.fetch=fetchBefore;}});
+test('API não grava setor novo para consulta manual sem setor e mantém aviso de indisponibilidade',async()=>{global.fetch=async()=>{throw Error('offline')};try{const res=makeRes();await handler({url:'/api/ponto',method:'POST',headers:{},body:{lat:0,lon:0}},res);assert.equal(res.statusCode,200);assert.equal(res.payload.manual,true);assert.equal(res.payload.weather,null);assert.match(res.payload.error,/indisponível/i);}finally{global.fetch=fetchBefore;}});

@@ -1,0 +1,77 @@
+RADAR CLIMÁTICO — PACOTE CONSOLIDADO DE MELHORIAS — 22/11/2026
+
+ESTE ZIP SUBSTITUI A PRÉVIA PARCIAL ANTERIOR.
+Não foi aplicado automaticamente ao GitHub, à Vercel nem ao TiDB.
+
+O QUE FOI IMPLEMENTADO
+1. Banner inicial aprovado (problema, solução e objetivo com segurança da população). Botão A3 para reabrir.
+2. Página/seção sobre El Niño e La Niña, com mapa interativo da região Niño 3.4, mapa do Brasil,
+   busca de município, tendências regionais e links a boletins oficiais da NOAA.
+   O mapa oceânico indica ONDE o fenômeno é observado; não apresenta temperatura em tempo real.
+3. Consulta do destino: temperatura atual, máximo e mínimo por período, gráfico de chuva,
+   resumo por horário, recomendação contextualizada e tabela técnica recolhida por padrão.
+4. Mapa principal: filtros e digitação não recentralizam automaticamente; botão de enquadrar
+   permanece explícito. Busca separada por endereço coloca marcador mesmo fora dos setores cadastrados.
+5. Legenda do mapa unificada: cores, categorias e quantidades por recorte.
+6. Filtros diretamente na seção 'Conheça cada área' sincronizados com os filtros do mapa.
+7. Alertas: consulta manual por endereço/cidade quando o GPS falhar; falta de setor não bloqueia
+   a consulta meteorológica nem significa ausência de risco. Consulta manual não ativa notificações.
+8. Fontes: páginas de apresentação legível em /fonte.html em lugar de links diretos para JSON técnico.
+9. Clima e ocorrências: API consulta leituras recentes do TiDB quando a conexão funciona;
+   tenta consultar eventos atuais da NASA EONET; informa origem, datas e fallback.
+10. Indicador de conexão TiDB: 'conectado' somente após teste real por consulta.
+11. Cache offline renovado para receber os arquivos novos.
+12. 10 testes automatizados e teste de navegação DOM/Leaflet com respostas de API simuladas.
+
+BANCO DE DADOS
+- Nenhum ALTER TABLE, migração ou carga nova é necessária para este pacote.
+- As tabelas e registros do TiDB não foram modificados por este trabalho.
+- O cron meteorológico do repositório original permanece (não invocar manualmente em testes).
+- Cópia geográfica empacotada: 21.059 setores de risco no índice de mapa desta revisão.
+- TiDB, segundo seu diagnóstico de 22/11: 39.403 áreas e 1.603 pares município/UF.
+- Esses números são de conjuntos de consulta diferentes; NÃO alegar que 39.403 setores
+  já aparecem no mapa estático. A seção Base de dados consulta TiDB quando acessível.
+- A atualização do mapa de setores depende de uma nova extração oficial, que não é parte deste pacote.
+
+TESTES REALIZADOS
+- Sintaxe dos JavaScripts: OK.
+- 10 testes automatizados com Node.js: aprovados.
+- Teste de interface no Chromium em DOM simulado: filtros, mapas, recomendações,
+  busca de endereços, El Niño, consulta manual e painel de destino: sem erro JS.
+- NÃO executados neste ambiente: deploy real Vercel, validação de credenciais TiDB,
+  testes de disponibilidade real de Photon/Open-Meteo/INMET/NASA e GPS real de celular.
+- O teste DOM simulou respostas externas; não representa aprovação em produção.
+
+PASSO A PASSO PARA TESTAR SEM PUBLICAR
+1. Guarde seu ZIP original e faça cópia do repositório atual e do commit em produção.
+2. Crie uma branch 'teste-radar-2026' na mesma conta GitHub do projeto.
+3. Extraia este ZIP e COPIE o conteúdo da pasta 'radar-climatico-vercel' para
+   a pasta do repositório local, trabalhando na branch de teste (não na main).
+   GitHub Desktop permite fazer commit e publicar a branch. Não inclua .env ou segredos.
+4. Confirme no painel Vercel que o projeto está conectado ao repositório certo e se
+   'Preview Deployments' está ativo; ele normalmente criará URL separada para a branch.
+5. Acesse a URL de Preview em computador e celular. Confira a lista abaixo.
+6. Não configure CRON_SECRET para testes que compartilhem o TiDB de produção.
+7. Somente depois de aprovar o Preview, faça merge da branch na main.
+8. Se houver falha, no painel Vercel promova/reative um deployment estável anterior
+   ou reverta o commit; se necessário consulte o GitHub Desktop.
+
+CHECKLIST PRÉ-PUBLICAÇÃO
+[ ] Banner aparece no primeiro acesso e pode ser reaberto.
+[ ] El Niño: mapa do Pacífico e mapa do Brasil, estado e município.
+[ ] Mapa de risco mantém zoom e centro ao filtrar.
+[ ] Busca por cidade/endereço reposiciona APENAS quando seleciono o resultado.
+[ ] Legenda reflete as quantidades e filtros.
+[ ] Filtros da seção de setores funcionam.
+[ ] Destino mostra temperatura atual, máxima, mínima, chuva, alertas e recomendação.
+[ ] Tabela detalhada continua disponível ao abrir 'Ver todos os horários'.
+[ ] GPS funciona quando autorizado; busca manual funciona sem GPS.
+[ ] 'Consultar fonte' abre uma página com leitura normal, não JSON bruto.
+[ ] Datas das informações de clima e ocorrências são identificadas corretamente.
+[ ] TiDB responde /api/status com 'conectado=true' somente se realmente estiver acessível.
+[ ] Nenhum erro no console; interface legível em celular e computador.
+
+OBSERVAÇÕES DE SEGURANÇA
+Ausência de registro = ausência de dados mapeados, não ausência de perigo.
+Dados do Open-Meteo são previsões modeladas; avisos do app não são comunicados
+oficiais da Defesa Civil. O estado atual do El Niño deve ser consultado em boletim datado.
