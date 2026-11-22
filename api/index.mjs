@@ -23,7 +23,52 @@ async function tablePage(type,offset,limit){const p=await pool();if(!p)return {t
  try{const [count]=await p.query('SELECT COUNT(*) AS n FROM `'+type+'`');const [rows]=await p.query('SELECT * FROM `'+type+'` ORDER BY `'+schema[type][0]+'` LIMIT ? OFFSET ?',[limit,offset]);return {total:Number(count[0].n),registros:rows,origin:'TiDB'};}catch(e){console.error('TiDB read failed',e.code||e.message);return {total:model()[type].length,registros:model()[type].slice(offset,offset+limit),origin:'snapshot'};}}
 async function forecast(pos){const q=new URLSearchParams({latitude:String(pos.lat),longitude:String(pos.lon),current:'temperature_2m,relative_humidity_2m,precipitation,weather_code',hourly:'weather_code,precipitation,precipitation_probability,wind_gusts_10m',forecast_days:'2',timezone:'UTC'});
  const r=await fetch('https://api.open-meteo.com/v1/forecast?'+q,{signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error('Open-Meteo HTTP '+r.status);const w=await r.json();if(!w.current||!Array.isArray(w.hourly?.time))throw Error('Previsão incompleta');if(Math.abs(Date.now()-Date.parse(w.current.time+'Z'))>2*3600000)throw Error('Previsão desatualizada');return {source:'Open-Meteo — previsão modelada',data:w,fetchedAt:new Date().toISOString(),storm:stormWindow(w)};}
-function activity(){const db=model(),areas=new Map(db.AreaRisco.map(a=>[a.id_area,a]));return {status:{clima:'Registros da cópia de referência; atualização contínua indisponível na Vercel',eventos:'Catálogo salvo na cópia de referência',checkedAt:null},clima:db.DadoClimatico.slice(-30).reverse().map(r=>({...r,area:areas.get(r.id_area)})),eventos:db.EventoClimatico.slice(-30).reverse().map(r=>({...r,area:areas.get(r.id_area)})),alertas:db.Alerta.slice(-30).reverse()};}
+let activityCache=null,activityPromise=null,dbStatusCache=null;
+async function connectionStatus(){
+ if(!env.TIDB_HOST||!env.TIDB_USER||!env.TIDB_PASSWORD)return {configured:false,connected:false,message:'TiDB não configurado. Exibindo dados da cópia de referência.'};
+ if(dbStatusCache&&Date.now()-dbStatusCache.at<60000)return dbStatusCache.value;
+ try{const p=await pool();await p.query('SELECT 1 AS ok');const value={configured:true,connected:true,message:'Conexão TiDB verificada por consulta de leitura.'};dbStatusCache={at:Date.now(),value};return value;}
+ catch(e){console.error('TiDB ping failed:',e.code||e.message);const value={configured:true,connected:false,message:'TiDB configurado, mas a consulta de conexão falhou. Exibindo cópia de referência quando necessário.'};dbStatusCache={at:Date.now(),value};return value;}
+}
+let countCache=null;
+async function totalsForStatus(connected,snapshotTotals){
+ if(!connected)return snapshotTotals;
+ if(countCache&&Date.now()-countCache.at<120000)return countCache.value;
+ try{const p=await pool();const names=Object.keys(schema);const values=await Promise.all(names.map(name=>p.query('SELECT COUNT(*) AS n FROM `'+name+'`')));const totals=Object.fromEntries(names.map((name,i)=>[name,Number(values[i][0][0].n)]));countCache={at:Date.now(),value:totals};return totals;}
+ catch(e){console.error('TiDB total query failed',e.code||e.message);return snapshotTotals;}
+}
+function snapshotActivity(){const db=model(),areas=new Map(db.AreaRisco.map(a=>[a.id_area,a]));return {clima:db.DadoClimatico.slice(-30).reverse().map(r=>({...r,area:areas.get(r.id_area),origem:'Cópia de referência'})),eventos:db.EventoClimatico.slice(-30).reverse().map(r=>({...r,area:areas.get(r.id_area),origem:'Cópia de referência'})),alertas:db.Alerta.slice(-30).reverse()};}
+async function recentEonet(){
+ try{const response=await fetch('https://eonet.gsfc.nasa.gov/api/v3/events?status=open&days=90&limit=150',{signal:AbortSignal.timeout(9000)});
+  if(!response.ok)throw Error('HTTP '+response.status);const data=await response.json();if(!Array.isArray(data.events))throw Error('Formato inesperado');
+  const items=[];for(const item of data.events){const g=[...(item.geometry||[])].reverse().find(x=>x.type==='Point'&&Array.isArray(x.coordinates));if(!g)continue;
+   const [lon,lat]=g.coordinates;if(!Number.isFinite(lon)||!Number.isFinite(lat)||lat< -34||lat>6||lon< -74||lon> -33)continue;
+   const id=String(item.id||'');const source=(item.sources||[]).find(a=>/^https:\/\//.test(a.url||''));
+   items.push({id_evento:id,tipo_evento:String(item.title||item.categories?.[0]?.title||'Evento natural').slice(0,130),data_inicio:g.date||null,data_fim:item.closed||null,descricao:source?.url||'Catálogo NASA EONET',area:{municipio:'Referência geográfica',estado:'Brasil',latitude:lat,longitude:lon},origem:'NASA EONET · consulta pública',url_fonte:'https://eonet.gsfc.nasa.gov/'});
+  }return {items:items.slice(0,30),at:new Date().toISOString(),ok:true};
+ }catch(e){return {items:[],at:null,ok:false,error:'Consulta NASA EONET indisponível; catálogo histórico preservado.'};}
+}
+async function activity(force=false){
+ if(!force&&activityCache&&Date.now()-activityCache.at<60000)return activityCache.value;
+ if(activityPromise)return activityPromise;
+ activityPromise=(async()=>{
+  const data=snapshotActivity(),status={clima:'Registros da cópia publicada',eventos:'Registros históricos publicados',checkedAt:new Date().toISOString(),storage:'snapshot',nasa:'Catálogo histórico'};
+  try{const p=await pool();if(p){
+   const [[clima],[eventos],[alertas]]=await Promise.all([
+    p.query('SELECT d.*, a.municipio AS ref_municipio, a.estado AS ref_estado, a.latitude AS ref_latitude, a.longitude AS ref_longitude FROM `DadoClimatico` d LEFT JOIN `AreaRisco` a ON a.id_area=d.id_area ORDER BY d.data_hora DESC LIMIT 30'),
+    p.query('SELECT e.*, a.municipio AS ref_municipio, a.estado AS ref_estado, a.latitude AS ref_latitude, a.longitude AS ref_longitude FROM `EventoClimatico` e LEFT JOIN `AreaRisco` a ON a.id_area=e.id_area ORDER BY e.data_inicio DESC LIMIT 30'),
+    p.query('SELECT * FROM `Alerta` ORDER BY data_hora_emissao DESC LIMIT 30')
+   ]);
+   const convert=r=>{const {ref_municipio,ref_estado,ref_latitude,ref_longitude,...fields}=r;return {...fields,area:{municipio:ref_municipio,estado:ref_estado,latitude:ref_latitude,longitude:ref_longitude},origem:'TiDB'};};
+   data.clima=clima.map(convert);data.eventos=eventos.map(convert);data.alertas=alertas;
+   const last=data.clima[0]?.data_hora;status.clima='TiDB · registro climático mais recente: '+(last?new Date(last).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'}):'sem registros');
+   status.eventos='TiDB · registros históricos · última data: '+(data.eventos[0]?.data_inicio?new Date(data.eventos[0].data_inicio).toLocaleDateString('pt-BR'):'não informada');status.storage='TiDB';
+  }}catch(e){console.error('TiDB activity read failed:',e.code||e.message);status.clima='TiDB indisponível · exibindo cópia de referência (não atual)';status.eventos='Cópia histórica · verifique a data de cada evento';}
+  const nasa=await recentEonet();if(nasa.items.length){data.eventos=[...nasa.items,...data.eventos].slice(0,30);status.nasa='NASA EONET consultado em '+new Date(nasa.at).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'});}else status.nasa=nasa.ok?'NASA EONET consultado: sem eventos abertos localizados no recorte Brasil':'NASA EONET indisponível; eventos históricos mantidos';
+  const value={status,...data};activityCache={at:Date.now(),value};return value;
+ })();try{return await activityPromise;}finally{activityPromise=null;}
+}
+
 function reply(res,status,data,headers={}){res.statusCode=status;res.setHeader('Content-Type','application/json; charset=utf-8');res.setHeader('Cache-Control','no-store');for(const [k,v] of Object.entries(headers))res.setHeader(k,v);res.end(JSON.stringify(data));}
 function validMonitor(p){return validPoint(p)&&Number.isFinite(p.accuracy)&&p.accuracy>=0&&Number.isFinite(p.measuredAt)&&Math.abs(Date.now()-p.measuredAt)<120000;}
 
@@ -64,11 +109,11 @@ export default async function handler(req,res){const url=new URL(req.url,'https:
   return reply(res,result.failed?207:200,{ok:result.failed===0,...result});
  }
  if(req.method==='POST'&&!['/api/destino/buscar','/api/destino/consultar','/api/monitor/start','/api/monitor/stop','/api/ponto'].includes(p))return reply(res,405,{erro:'Operação de escrita indisponível nesta implantação. A base original foi preservada.'});
- if(p==='/api/versao')return reply(res,200,{app:'RadarClimatico',build:'vercel-serverless-1',installationId:'vercel'});
+ if(p==='/api/versao')return reply(res,200,{app:'RadarClimatico',build:'2026-11-22-interface-completa',installationId:'vercel'});
  if(p==='/api/schema')return reply(res,200,{entidades:schema,rotulos:labels,armazenamento:'Snapshot de referência; TiDB opcional somente leitura'});
- if(p==='/api/status'){const db=model();return reply(res,200,{persistencia:{modo:env.TIDB_HOST?'TiDB configurado + snapshot':'Snapshot somente leitura',conectado:!!env.TIDB_HOST,mensagem:env.TIDB_HOST?'TiDB configurado; conexão ainda não verificada':'Sem TiDB configurado. Registros da cópia exportada, não atualizados.'},atividade:activity().status,fontes:{checkedAt:null,nextCheckAt:null,state:'Base estática exportada. Atualização automática não habilitada nesta implantação.',version:'snapshot'},monitor:{active:false,position:null,checkedAt:null,status:'Monitoramento por requisição; não permanece ativo no servidor',weather:null,inside:[],alerts:[],error:null},totais:Object.fromEntries(Object.keys(schema).map(k=>[k,db[k].length]))});}
+ if(p==='/api/status'){const [db,conn,activities]=await Promise.all([Promise.resolve(model()),connectionStatus(),activity()]);const totals=await totalsForStatus(conn.connected,Object.fromEntries(Object.keys(schema).map(k=>[k,db[k].length])));return reply(res,200,{persistencia:{modo:conn.connected?'TiDB conectado + cópia de referência':conn.configured?'TiDB configurado + cópia de referência':'Cópia de referência',conectado:conn.connected,mensagem:conn.message},atividade:activities.status,fontes:{checkedAt:activities.status.checkedAt,nextCheckAt:null,state:activities.status.clima+' · '+activities.status.nasa+'. A extração dos setores é estática.',version:'atividade-2026-11-22'},monitor:{active:false,position:null,checkedAt:null,status:'Monitoramento por requisição; a consulta manual não ativa alertas automáticos',weather:null,inside:[],alerts:[],error:null},totais:totals,totaisOrigem:conn.connected?'TiDB (contagem verificada ou cópia no caso de indisponibilidade)':'Cópia de referência'});}
  if(p==='/api/modelo'){const type=url.searchParams.get('entidade');if(!schema[type])return reply(res,400,{erro:'Entidade inválida'});const offset=Math.max(0,Math.floor(Number(url.searchParams.get('offset'))||0)),limit=Math.min(100,Math.max(1,Math.floor(Number(url.searchParams.get('limit'))||20)));const page=await tablePage(type,offset,limit);return reply(res,200,{entidade:type,campos:schema[type],...page});}
- if(p==='/api/atividade')return reply(res,200,activity());
+ if(p==='/api/atividade')return reply(res,200,await activity(url.searchParams.get('refresh')==='1'));
  if(p==='/api/destino/buscar'){const q=req.body?.q;if(typeof q!=='string'||q.trim().length<3||q.length>180)return reply(res,400,{erro:'Endereço inválido'});return reply(res,200,await destination.search(q));}
  if(p==='/api/destino/consultar'){if(!validPoint(req.body))return reply(res,400,{erro:'Coordenadas inválidas'});return reply(res,200,await destination.consult(req.body));}
  if(p==='/api/monitor/stop')return reply(res,200,{ok:true});
@@ -76,7 +121,7 @@ export default async function handler(req,res){const url=new URL(req.url,'https:
  const status=error?'Previsão indisponível. Não significa ausência de risco.':pos.accuracy>100?'Localização com baixa precisão. Alertas aguardam precisão de até 100 m.':!inside.length?'Ponto fora dos setores mapeados. Não comprova ausência de risco.':weather.storm?'Tempestade prevista e setor mapeado. Acompanhe a Defesa Civil.':'Ponto em setor mapeado; sem código de tempestade nas próximas 3 horas.';
  const alerts=!error&&pos.accuracy<=100&&weather?.storm?inside.map((a,i)=>({id_alerta:i+1,data_hora_emissao:new Date().toISOString(),tipo_alerta:'RISCO_LOCAL_E_TEMPESTADE_PREVISTA',status:'ATIVO',mensagem:`Ponto em setor de risco ${a.risk} de ${a.city?.nome||'local não informado'}. Previsão modelada de tempestade nas próximas 3 horas. Aviso do aplicativo, não oficial. Consulte a Defesa Civil.`})):[];
  return reply(res,200,{active:true,position:{accuracy:pos.accuracy},checkedAt:new Date().toISOString(),status,weather,inside,alerts,error,limitation:'Monitoramento somente enquanto a página envia novas posições; não há serviço de alertas em segundo plano.'});}
- if(p==='/api/ponto'){if(!validPoint(req.body))return reply(res,400,{erro:'Coordenadas inválidas'});const [weather,inside]=await Promise.all([forecast(req.body),Promise.resolve(insideAt(req.body))]);return reply(res,200,{inside,weather,manual:true});}
+ if(p==='/api/ponto'){if(!validPoint(req.body))return reply(res,400,{erro:'Coordenadas inválidas'});const inside=insideAt(req.body);let weather=null,error=null;try{weather=await forecast(req.body);}catch(e){error='Previsão indisponível. '+e.message+' Não significa ausência de risco.';}return reply(res,200,{inside,weather,manual:true,error});}
  if(p==='/api/exportar-sql')return reply(res,403,{erro:'Exportação SQL pública desativada para proteger os dados. Use o backup local.'});
  return reply(res,404,{erro:'Endpoint não encontrado'});
  }catch(e){console.error('API error',e.message);return reply(res,503,{erro:'Consulta temporariamente indisponível: '+e.message});}}

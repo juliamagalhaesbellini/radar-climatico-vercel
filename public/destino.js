@@ -18,6 +18,48 @@
  function render(){if(!last)return;const data=last,w=data.weather,root=$('destination-weather');root.replaceChildren();$('destination-summary').replaceChildren();const now=Date.now(),end=now+Number($('destination-period').value)*H;
  const rows=w.available?w.hours.filter(h=>Date.parse(h.end)>now&&Date.parse(h.start)<end):[];
  if(w.available&&rows.length){const rains=rows.map(r=>r.rain).filter(v=>v!==null),probs=rows.map(r=>r.probability).filter(v=>v!==null);$('destination-summary').append(card('Condição atual modelada',fmt(w.current.temperature,' °C'),code(w.current.code)),card('Maior chance de chuva',probs.length?fmt(Math.max(...probs),'%'):'Não informado','Máximo horário no período selecionado'),card('Chuva estimada',rains.length?fmt(rains.reduce((a,b)=>a+b,0),' mm'):'Não informado','Soma dos intervalos exibidos. Pode incluir parte da hora atual.'),card('Avisos oficiais no ponto',data.official.available?String(data.official.alerts.length):'Indisponível',data.official.partial?'Verificação parcial: confira o INMET.':'Veja vigência e abrangência abaixo.'));
+ const temps=rows.map(r=>r.temperature).filter(v=>Number.isFinite(v));if(temps.length){$('destination-summary').append(card('Máxima no período',fmt(Math.max(...temps),' °C'),'Maior temperatura horária prevista'),card('Mínima no período',fmt(Math.min(...temps),' °C'),'Menor temperatura horária prevista'));}
+ const storm=rows.some(r=>[95,96,99].includes(r.code));
+ const heavy=rows.some(r=>Number.isFinite(r.rain)&&r.rain>=10),gust=rows.some(r=>Number.isFinite(r.gust)&&r.gust>=50),hot=rows.some(r=>Number.isFinite(r.temperature)&&r.temperature>=35);
+ const mappedHigh=(data.sectors||[]).some(r=>/alto/i.test(r.risk||''));
+ const officialKnown=data.official?.available&&!data.official?.partial;
+ const matchingAlerts=(data.official?.alerts||[]).filter(a=>!a.end||Date.parse(a.end)>now).filter(a=>!a.start||Date.parse(a.start)<end);
+ const elevated=storm||heavy||matchingAlerts.length>0;
+ const uncertain=!data.official?.available||data.official?.partial;
+ const guidance=make('article',undefined,'destination-guidance'+(elevated?' urgent':gust||mappedHigh||hot?' strong':''));
+ guidance.append(make('h4','É recomendável visitar este local no período escolhido?'));
+ const verdict=elevated?'Recomendação: considere ADIAR atividades externas ou procurar outra rota/horário.':gust||mappedHigh||hot?'Recomendação: redobre os cuidados antes de sair.':uncertain?'Avaliação incompleta: não é possível confirmar se a visita é recomendada.':'Sem sinais elevados nos indicadores consultados, mas isso não garante que o local seja seguro.';
+ guidance.append(make('p',verdict));
+ const why=make('ul');const reasons=[];
+ if(matchingAlerts.length)reasons.push('Existe(m) '+matchingAlerts.length+' aviso(s) meteorológico(s) do INMET possivelmente aplicável(is) à janela. Confira severidade e validade abaixo.');
+ if(storm)reasons.push('O modelo prevê trovoadas ou tempestade em parte do período.');
+ if(heavy)reasons.push('Uma ou mais horas têm previsão de pelo menos 10 mm de chuva (critério informativo do app).');
+ if(gust)reasons.push('Há rajadas previstas a partir de 50 km/h (critério informativo do app).');
+ if(hot)reasons.push('Há temperatura prevista a partir de 35 °C; planeje hidratação e pausas.');
+ if(mappedHigh)reasons.push('O ponto coincide com setor de risco alto ou muito alto em levantamento cadastrado, que pode não ser atual.');
+ if(!data.sectors.length)reasons.push('Não há setor mapeado contendo exatamente o ponto: isso não indica ausência de risco.');
+ if(uncertain)reasons.push('A consulta aos avisos oficiais foi indisponível ou parcial, portanto a avaliação não está completa.');
+ if(!reasons.length)reasons.push('Os indicadores consultados não apontam as condições destacadas acima nesta janela. Novas informações podem mudar a avaliação.');
+ for(const item of reasons)why.append(make('li',item));guidance.append(why);
+ guidance.append(make('p','Orientação prática: confira os horários com maior chuva no gráfico, evite travessias alagadas e encostas durante chuva intensa, acompanhe a Defesa Civil e os avisos do INMET. Não há garantia de segurança para deslocamentos.','privacy-note'));
+ root.append(guidance);
+ const dash=make('div',undefined,'destination-dashboard');
+ const bars=make('div',undefined,'destination-bars');bars.setAttribute('role','img');bars.setAttribute('aria-label','Gráfico de barras da chuva prevista por hora na janela escolhida. Passe o mouse ou toque em cada barra para ver detalhes.');
+ const maxRain=Math.max(1,...rows.map(r=>Number.isFinite(r.rain)?r.rain:0));
+ for(const [i,r] of rows.entries()){
+  const hour=make('div',undefined,'destination-hour'+(r.rain>=10?' danger':''));
+  const v=Math.max(0,Number.isFinite(r.rain)?r.rain:0);
+  const value=make('span',v>=1?fmt(v):'');
+  const block=make('i',undefined,'destination-hour-bar');block.style.height=Math.max(3,Math.round(v/maxRain*155))+'px';
+  hour.title=stamp(r.start)+' — chuva '+fmt(r.rain,' mm')+', temperatura '+fmt(r.temperature,' °C')+', chance '+fmt(r.probability,'%');
+  hour.setAttribute('aria-label',hour.title);hour.append(value,block,make('small',i%Math.max(1,Math.round(rows.length/12))===0?new Date(r.start).toLocaleTimeString('pt-BR',{timeZone:w.timezone,hour:'2-digit',minute:'2-digit'}):''));bars.append(hour);
+ }
+ const head=make('h4','Chuva prevista por hora');dash.append(head,bars,make('p','Barras azuis: chuva horária modelada. Barras laranja: ao menos 10 mm/h (destaque do aplicativo, não alerta oficial).','destination-chart-legend'));
+ const cards=make('div',undefined,'destination-forecast-cards');
+ const sample=rows.filter((_,i)=>i%Math.max(1,Math.ceil(rows.length/8))===0).slice(0,8);
+ for(const r of sample){const a=make('article');a.append(make('span',stamp(r.start)),make('b',fmt(r.temperature,' °C')),make('span',code(r.code)),make('span','Chuva: '+fmt(r.rain,' mm')+' · chance: '+fmt(r.probability,'%')));cards.append(a);}
+ dash.append(make('h4','Resumo dos horários'),cards);
+ root.append(dash);
  root.append(make('p','Open-Meteo · previsão modelada. Consulta: '+stamp(w.fetchedAt)+'. Referência atual: '+stamp(w.current.time)+'. Fuso: '+w.timezone+'.','privacy-note'));
  const windows=make('div',undefined,'destination-windows');
  for(const [label,pred,rule] of [
@@ -30,7 +72,7 @@
   if(gs.length){const ul=make('ul');for(const g of gs){ul.append(make('li',stamp(g.start)+' a '+stamp(g.end)+' · '+g.hours+' intervalo(s) de 1 h'+(Date.parse(g.end)>=end?' · chega ao limite consultado':'')));}a.append(ul);}else a.append(make('p','Nenhum intervalo atende a este critério no modelo consultado. Isso não descarta outros riscos.'));
   a.append(make('small',rule+' Não é classificação oficial de risco.'));windows.append(a);
  }root.append(windows,make('p','Janelas estimadas, sujeitas a mudança. O fim de uma janela não determina o fim do risco no local.','destination-caution'));
- const scroll=make('div',undefined,'destination-table-scroll'),table=make('table');scroll.tabIndex=0;scroll.setAttribute('role','region');scroll.setAttribute('aria-label','Previsão horária. Deslize para ver os horários e as colunas.');const caption=make('caption','Previsão horária no período escolhido');table.append(caption);const thead=make('thead'),tr=make('tr');for(const t of ['Intervalo local','Condição','Temperatura','Chuva','Chance','Rajadas']){const th=make('th',t);th.scope='col';tr.append(th);}thead.append(tr);table.append(thead);const tbody=make('tbody');for(const r of rows){const tr=make('tr');for(const t of [stamp(r.start)+' a '+stamp(r.end),code(r.code),fmt(r.temperature,' °C'),fmt(r.rain,' mm'),fmt(r.probability,'%'),fmt(r.gust,' km/h')])tr.append(make('td',t));tbody.append(tr);}table.append(tbody);scroll.append(table);root.append(scroll);
+ const scroll=make('div',undefined,'destination-table-scroll'),table=make('table');scroll.tabIndex=0;scroll.setAttribute('role','region');scroll.setAttribute('aria-label','Previsão horária. Deslize para ver os horários e as colunas.');const caption=make('caption','Previsão horária no período escolhido');table.append(caption);const thead=make('thead'),tr=make('tr');for(const t of ['Intervalo local','Condição','Temperatura','Chuva','Chance','Rajadas']){const th=make('th',t);th.scope='col';tr.append(th);}thead.append(tr);table.append(thead);const tbody=make('tbody');for(const r of rows){const tr=make('tr');for(const t of [stamp(r.start)+' a '+stamp(r.end),code(r.code),fmt(r.temperature,' °C'),fmt(r.rain,' mm'),fmt(r.probability,'%'),fmt(r.gust,' km/h')])tr.append(make('td',t));tbody.append(tr);}table.append(tbody);scroll.append(table);const more=make('details',undefined,'destination-weather-table-details');more.append(make('summary','Ver todos os horários e dados detalhados em tabela'),scroll);root.append(more);
  }else root.append(make('p',w.error||'Previsão horária indisponível para este período. Não é possível inferir ausência de risco.','destination-caution'));
  const official=$('destination-official');official.replaceChildren();if(!data.official.available)official.append(make('p',data.official.error,'destination-caution'));else{official.append(make('p','INMET · consulta '+stamp(data.official.fetchedAt)+(data.official.partial?' · verificação parcial, alguns avisos não puderam ser validados.':''),'privacy-note'));if(!data.official.alerts.length)official.append(make('p','Nenhum aviso aplicável ao ponto foi identificado nesta consulta'+(data.official.partial?' parcial':'')+'. Isso não comprova ausência de risco climático.'));
  for(const a of data.official.alerts){const art=make('article',undefined,'destination-official-card');art.append(make('h4',a.event+' · '+a.severity),make('p','Situação: '+a.status+'. Validade: '+stamp(a.start)+' a '+stamp(a.end)+'.'));if(a.end)art.append(make('p','Fim de validade informado pelo INMET. A duração real dos impactos não é determinada por esse horário.'));art.append(make('p',a.description||a.risks.join(' ')));if(a.instruction)art.append(make('p','Orientações da fonte: '+a.instruction));const link=make('a','Ver aviso na fonte');link.href=a.url;link.target='_blank';link.rel='noopener noreferrer';art.append(link);official.append(art);}}
