@@ -39,12 +39,12 @@ async function totalsForStatus(connected,snapshotTotals){
 }
 function snapshotActivity(){const db=model(),areas=new Map(db.AreaRisco.map(a=>[a.id_area,a]));return {clima:db.DadoClimatico.slice(-30).reverse().map(r=>({...r,area:areas.get(r.id_area),origem:'Cópia de referência'})),eventos:db.EventoClimatico.slice(-30).reverse().map(r=>({...r,area:areas.get(r.id_area),origem:'Cópia de referência'})),alertas:db.Alerta.slice(-30).reverse()};}
 async function recentEonet(){
- try{const response=await fetch('https://eonet.gsfc.nasa.gov/api/v3/events?status=open&days=90&limit=150',{signal:AbortSignal.timeout(9000)});
+ try{const response=await fetch('https://eonet.gsfc.nasa.gov/api/v3/events?status=all&days=365&bbox=-74,6,-33,-34&limit=250',{signal:AbortSignal.timeout(5200)});
   if(!response.ok)throw Error('HTTP '+response.status);const data=await response.json();if(!Array.isArray(data.events))throw Error('Formato inesperado');
   const items=[];for(const item of data.events){const g=[...(item.geometry||[])].reverse().find(x=>x.type==='Point'&&Array.isArray(x.coordinates));if(!g)continue;
    const [lon,lat]=g.coordinates;if(!Number.isFinite(lon)||!Number.isFinite(lat)||lat< -34||lat>6||lon< -74||lon> -33)continue;
    const id=String(item.id||'');const source=(item.sources||[]).find(a=>/^https:\/\//.test(a.url||''));
-   items.push({id_evento:id,tipo_evento:String(item.title||item.categories?.[0]?.title||'Evento natural').slice(0,130),data_inicio:g.date||null,data_fim:item.closed||null,descricao:source?.url||'Catálogo NASA EONET',area:{municipio:'Referência geográfica',estado:'Brasil',latitude:lat,longitude:lon},origem:'NASA EONET · consulta pública',url_fonte:'https://eonet.gsfc.nasa.gov/'});
+   items.push({id_evento:id,tipo_evento:String(item.title||item.categories?.[0]?.title||'Evento natural').slice(0,130),data_inicio:g.date||null,data_fim:item.closed||null,descricao:source?.url||'Catálogo NASA EONET',area:{municipio:'Referência geográfica',estado:'Brasil',latitude:lat,longitude:lon},origem:'NASA EONET · recorte geográfico do Brasil · últimos 365 dias',url_fonte:'https://eonet.gsfc.nasa.gov/'});
   }return {items:items.slice(0,30),at:new Date().toISOString(),ok:true};
  }catch(e){return {items:[],at:null,ok:false,error:'Consulta NASA EONET indisponível; catálogo histórico preservado.'};}
 }
@@ -52,7 +52,7 @@ async function activity(force=false){
  if(!force&&activityCache&&Date.now()-activityCache.at<60000)return activityCache.value;
  if(activityPromise)return activityPromise;
  activityPromise=(async()=>{
-  const data=snapshotActivity(),status={clima:'Registros da cópia publicada',eventos:'Registros históricos publicados',checkedAt:new Date().toISOString(),storage:'snapshot',nasa:'Catálogo histórico'};
+  const nasaTask=recentEonet();const data=snapshotActivity(),status={clima:'Registros da cópia publicada',eventos:'Registros históricos publicados',checkedAt:new Date().toISOString(),storage:'snapshot',nasa:'Catálogo histórico'};
   try{const p=await pool();if(p){
    const [[clima],[eventos],[alertas]]=await Promise.all([
     p.query('SELECT d.*, a.municipio AS ref_municipio, a.estado AS ref_estado, a.latitude AS ref_latitude, a.longitude AS ref_longitude FROM `DadoClimatico` d LEFT JOIN `AreaRisco` a ON a.id_area=d.id_area ORDER BY d.data_hora DESC LIMIT 30'),
@@ -64,7 +64,7 @@ async function activity(force=false){
    const last=data.clima[0]?.data_hora;status.clima='TiDB · registro climático mais recente: '+(last?new Date(last).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'}):'sem registros');
    status.eventos='TiDB · registros históricos · última data: '+(data.eventos[0]?.data_inicio?new Date(data.eventos[0].data_inicio).toLocaleDateString('pt-BR'):'não informada');status.storage='TiDB';
   }}catch(e){console.error('TiDB activity read failed:',e.code||e.message);status.clima='TiDB indisponível · exibindo cópia de referência (não atual)';status.eventos='Cópia histórica · verifique a data de cada evento';}
-  const nasa=await recentEonet();if(nasa.items.length){data.eventos=[...nasa.items,...data.eventos].slice(0,30);status.nasa='NASA EONET consultado em '+new Date(nasa.at).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'});}else status.nasa=nasa.ok?'NASA EONET consultado: sem eventos abertos localizados no recorte Brasil':'NASA EONET indisponível; eventos históricos mantidos';
+  const nasa=await nasaTask;if(nasa.items.length){data.eventos=[...nasa.items,...data.eventos].slice(0,30);status.nasa='NASA EONET (eventos abertos e encerrados, últimos 365 dias; recorte Brasil) consultado em '+new Date(nasa.at).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'});}else status.nasa=nasa.ok?'NASA EONET consultado: nenhum evento localizado no recorte; confira o catálogo original':'NASA EONET indisponível; eventos históricos mantidos';
   const value={status,...data};activityCache={at:Date.now(),value};return value;
  })();try{return await activityPromise;}finally{activityPromise=null;}
 }
@@ -109,10 +109,17 @@ export default async function handler(req,res){const url=new URL(req.url,'https:
   return reply(res,result.failed?207:200,{ok:result.failed===0,...result});
  }
  if(req.method==='POST'&&!['/api/destino/buscar','/api/destino/consultar','/api/monitor/start','/api/monitor/stop','/api/ponto'].includes(p))return reply(res,405,{erro:'Operação de escrita indisponível nesta implantação. A base original foi preservada.'});
- if(p==='/api/versao')return reply(res,200,{app:'RadarClimatico',build:'2026-11-22-interface-completa',installationId:'vercel'});
+ if(p==='/api/diagnostico')return reply(res,200,{build:'V7',api:true,environment:env.VERCEL_ENV||'local',tidbVariablesConfigured:Boolean(env.TIDB_HOST&&env.TIDB_USER&&env.TIDB_PASSWORD),snapshotAvailable:fs.existsSync(path.join(ROOT,'modelo.json')),nasaEndpoint:'NASA EONET v3 · 365 dias · bbox Brasil',notice:'Não exponha credenciais em capturas de tela. Variáveis de Preview podem diferir das variáveis de Production.'});
+ if(p==='/api/versao')return reply(res,200,{app:'RadarClimatico',build:'2026-11-22-V7-revisao',installationId:'vercel'});
  if(p==='/api/schema')return reply(res,200,{entidades:schema,rotulos:labels,armazenamento:'Snapshot de referência; TiDB opcional somente leitura'});
- if(p==='/api/status'){const [db,conn,activities]=await Promise.all([Promise.resolve(model()),connectionStatus(),activity()]);const totals=await totalsForStatus(conn.connected,Object.fromEntries(Object.keys(schema).map(k=>[k,db[k].length])));return reply(res,200,{persistencia:{modo:conn.connected?'TiDB conectado + cópia de referência':conn.configured?'TiDB configurado + cópia de referência':'Cópia de referência',conectado:conn.connected,mensagem:conn.message},atividade:activities.status,fontes:{checkedAt:activities.status.checkedAt,nextCheckAt:null,state:activities.status.clima+' · '+activities.status.nasa+'. A extração dos setores é estática.',version:'atividade-2026-11-22'},monitor:{active:false,position:null,checkedAt:null,status:'Monitoramento por requisição; a consulta manual não ativa alertas automáticos',weather:null,inside:[],alerts:[],error:null},totais:totals,totaisOrigem:conn.connected?'TiDB (contagem verificada ou cópia no caso de indisponibilidade)':'Cópia de referência'});}
+ if(p==='/api/status'){const db=model(),conn=await connectionStatus();const totals=await totalsForStatus(conn.connected,Object.fromEntries(Object.keys(schema).map(k=>[k,db[k].length])));const checkedAt=new Date().toISOString();const activities={status:{checkedAt,clima:'Consulta meteorológica independente',nasa:'NASA EONET consultada na seção Ocorrências',storage:conn.connected?'TiDB verificado':'Cópia de referência'}};return reply(res,200,{persistencia:{modo:conn.connected?'TiDB conectado + cópia de referência':conn.configured?'TiDB configurado + cópia de referência':'Cópia de referência',conectado:conn.connected,mensagem:conn.message},atividade:activities.status,fontes:{checkedAt:activities.status.checkedAt,nextCheckAt:null,state:activities.status.clima+' · '+activities.status.nasa+'. A extração dos setores é estática.',version:'atividade-2026-11-22'},monitor:{active:false,position:null,checkedAt:null,status:'Monitoramento por requisição; a consulta manual não ativa alertas automáticos',weather:null,inside:[],alerts:[],error:null},totais:totals,totaisOrigem:conn.connected?'TiDB (contagem verificada ou cópia no caso de indisponibilidade)':'Cópia de referência'});}
  if(p==='/api/modelo'){const type=url.searchParams.get('entidade');if(!schema[type])return reply(res,400,{erro:'Entidade inválida'});const offset=Math.max(0,Math.floor(Number(url.searchParams.get('offset'))||0)),limit=Math.min(100,Math.max(1,Math.floor(Number(url.searchParams.get('limit'))||20)));const page=await tablePage(type,offset,limit);return reply(res,200,{entidade:type,campos:schema[type],...page});}
+ if(p==='/api/avisos'){
+  const lat=Number(url.searchParams.get('lat')),lon=Number(url.searchParams.get('lon'));
+  if(!url.searchParams.has('lat')||!url.searchParams.has('lon')||!validPoint({lat,lon}))return reply(res,400,{erro:'Coordenadas inválidas'});
+  try{return reply(res,200,await destination.official({lat,lon}));}
+  catch(e){return reply(res,503,{available:false,partial:true,alerts:[],error:'O INMET não pôde ser consultado nesta tentativa. Consulte o portal oficial.'});}
+ }
  if(p==='/api/atividade')return reply(res,200,await activity(url.searchParams.get('refresh')==='1'));
  if(p==='/api/destino/buscar'){const q=req.body?.q;if(typeof q!=='string'||q.trim().length<3||q.length>180)return reply(res,400,{erro:'Endereço inválido'});return reply(res,200,await destination.search(q));}
  if(p==='/api/destino/consultar'){if(!validPoint(req.body))return reply(res,400,{erro:'Coordenadas inválidas'});return reply(res,200,await destination.consult(req.body));}
