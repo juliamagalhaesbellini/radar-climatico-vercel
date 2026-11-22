@@ -1,1 +1,1 @@
-Radar Climatico V7 | 2026-11-22 | teste-radar-2026
+Radar Climático V9 | 2026-11-22 | teste-radar-2026 | API corrigida
