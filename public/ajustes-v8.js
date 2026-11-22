@@ -47,7 +47,7 @@
  addOpt(pick,'','Todos os estados');addOpt(kind,'','Todos os tipos');
  const count=el('p','v8-nasa-count','Carregando catálogo NASA/EONET…');
  filters.append(pick,kind);nasa.before(filters,count);
- fetch('/data/nasa-historico-v7.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error();return r.json();}).then(obj=>{
+ fetch('/data/nasa-historico-br-v11.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error();return r.json();}).then(obj=>{
   const records=(obj.records||[]).slice().sort((a,b)=>String(b.data_inicio||'').localeCompare(String(a.data_inicio||'')));
   const states=[...new Set(records.map(r=>String(r.area?.estado||'').trim()).filter(Boolean))].sort();states.forEach(uf=>addOpt(pick,uf,uf));
   const types=[...new Set(records.map(r=>String(r.tipo_evento||'Evento natural').trim()))].sort();types.forEach(type=>addOpt(kind,type,type));
@@ -55,7 +55,7 @@
   const more=el('button','secondary-btn','Mostrar mais ocorrências');more.type='button';
   const render=()=>{
    const filtered=records.filter(r=>(!pick.value||r.area?.estado===pick.value)&&(!kind.value||r.tipo_evento===kind.value));nasa.replaceChildren();
-   count.textContent=filtered.length.toLocaleString('pt-BR')+' registros históricos NASA/EONET neste filtro. Arquivo incorporado em '+obj.archiveDate+'; os eventos mantêm suas datas originais.';
+   count.textContent=filtered.length.toLocaleString('pt-BR')+' registros NASA/EONET com ponto de referência no Brasil. Arquivo incorporado em '+obj.archiveDate+'; os eventos mantêm suas datas originais.';
    for(const r of filtered.slice(0,visible)){
     const item=el('article','v8-nasa-event');item.append(el('b',null,r.tipo_evento||'Evento natural'),el('span',null,(r.area?.estado||'Brasil')+' • '+d(r.data_inicio)),el('small',null,r.data_fim?'Encerramento informado pelo catálogo: '+d(r.data_fim):'Sem encerramento informado no catálogo'));
     const id=String(r.descricao||'').match(/EONET_\d+/)?.[0]||String(r.id_evento||'');

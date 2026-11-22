@@ -1,1 +1,1 @@
-Radar Climático V10 | 2026-11-22 | teste-radar-2026 | API preservada e ajustes de mapa/fontes
+Radar Climático V11 — GPS visual, Brasil/NASA e cartões de leitura
