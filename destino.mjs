@@ -1,10 +1,16 @@
 import {contains} from './modelo.mjs';
-import {execFile} from 'node:child_process';
-import {promisify} from 'node:util';
-const exec=promisify(execFile),H=3600000;
+const H=3600000;
 export const SOURCES={geocode:'https://photon.komoot.io/api/',forecast:'https://api.open-meteo.com/v1/forecast',alerts:'https://apiprevmet3.inmet.gov.br/avisos/ativos'};
 export function validPoint(p){return typeof p?.lat==='number'&&Number.isFinite(p.lat)&&Math.abs(p.lat)<=90&&typeof p.lon==='number'&&Number.isFinite(p.lon)&&Math.abs(p.lon)<=180;}
-export async function requestSource(url,asText=false){let text;try{const r=await fetch(url,{signal:AbortSignal.timeout(20000),headers:{'User-Agent':'RadarClimatico/4.1 (consulta meteorologica academica)'}});if(!r.ok)throw Error('Fonte respondeu HTTP '+r.status);text=await r.text();}catch(e){if(e.name!=='TypeError')throw e;const r=await exec(process.platform==='win32'?'curl.exe':'curl',['-fLs','--max-time','20','--user-agent','RadarClimatico/4.1 (projeto academico)',url],{maxBuffer:8*1024*1024,windowsHide:true});text=r.stdout;}if(text.length>8*1024*1024)throw Error('Resposta da fonte excedeu o limite');return asText?text:JSON.parse(text);}
+export async function requestSource(url,asText=false){
+ // Serverless deployments may not have curl or permission to execute binaries.
+ // Never surface shell commands or internal host details to visitors.
+ const r=await fetch(url,{signal:AbortSignal.timeout(12000),headers:{'Accept':'application/json, application/xml, text/xml;q=0.9, */*;q=0.8'}});
+ if(!r.ok)throw Error('Fonte externa temporariamente indisponível (HTTP '+r.status+')');
+ const text=await r.text();if(!text||text.length>8*1024*1024)throw Error('Resposta da fonte incompleta ou muito grande');
+ if(asText)return text;
+ try{return JSON.parse(text);}catch{throw Error('Fonte externa retornou formato inválido');}
+}
 const number=v=>typeof v==='number'&&Number.isFinite(v)?v:null;
 export function forecastHours(w,now=Date.now()){
  const h=w?.hourly;if(!Array.isArray(h?.time)||!w.current||!Number.isFinite(w.current.time))throw Error('Previsão incompleta');

@@ -54,3 +54,37 @@ body.dark .geo-find,body.dark .monitor-manual,body.dark .sector-filterbox,body.d
 .radar-point-pin{background:transparent!important;border:0!important;box-shadow:none!important}.radar-point-pin span{display:block;width:18px;height:18px;border:3px solid #fff;border-radius:50%;background:#087f8c;box-shadow:0 0 0 2px #12636e,0 3px 8px #3336}.enso-year{background:linear-gradient(120deg,#eff9fb,#fff8e8);border:1px solid #b0dbe0;border-radius:16px;padding:20px 22px;margin:14px 0 24px;color:#183c42}.enso-year-label{font-size:.77rem;letter-spacing:.09em;font-weight:800;color:#1b6872}.enso-year h3{font-size:1.25rem;margin:9px 0}.enso-year p{line-height:1.55;margin:8px 0}.enso-live-weather,.monitor-manual-weather{border:1px solid #c8dfe1;border-radius:13px;padding:17px;background:#f5fbfc;margin:13px 0;color:#183d41}.enso-live-weather h4,.monitor-manual-weather h3{margin:0 0 10px;font-size:1.12rem}.enso-weather-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:13px 0}.enso-weather-metrics>div{background:white;border-radius:9px;padding:12px;border:1px solid #e4ebee}.enso-weather-metrics small{display:block;color:#47666b;font-size:.8rem}.enso-weather-metrics strong{display:block;font-size:1.1rem;margin-top:5px}@media(max-width:650px){.enso-weather-metrics{grid-template-columns:1fr}.enso-year{padding:14px}}
 
 .enso-map-explainer{margin:12px 0;padding:12px 16px;border-radius:12px;background:#eaf5f8;border-left:4px solid #db7648;color:#163b4b;display:flex;flex-direction:column;gap:4px;font-size:14px;line-height:1.5}.enso-map-explainer strong{font-size:16px;color:#124c60}
+
+/* V4: escolha clara entre GPS e busca manual */
+.location-mode{padding:18px;margin:17px 0 20px;border:1px solid #bcd8d5;border-radius:16px;background:#f3faf9}
+.location-mode-heading{margin:0 0 12px;font-size:1rem;font-weight:750;color:#123f3d}
+.location-mode-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.location-mode-button{min-height:52px;padding:11px 15px;border:2px solid #c9dcdb;border-radius:12px;background:white;color:#174443;text-align:center;cursor:pointer;font:inherit;font-weight:700}
+.location-mode-button.is-selected{border-color:#006a60;background:#dff4ef;box-shadow:inset 0 0 0 1px #006a60}
+.location-mode-button:focus-visible{outline:3px solid #f7b84e;outline-offset:2px}
+.location-mode-status{margin-top:13px;padding:11px 13px;background:white;border-radius:9px;border-left:4px solid #08776b;color:#214e4c;font-size:.88rem;line-height:1.65}
+#gps-mode-panel[hidden],#manual-mode-panel[hidden],.gps-retry[hidden]{display:none!important}
+.gps-retry{margin:8px 0}
+.monitor-manual-weather{margin-top:16px!important}
+.manual-dashboard{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:13px 0}
+.manual-metric{border:1px solid #d6e7e5;border-radius:12px;padding:14px;background:#fff;min-height:90px}
+.manual-metric small{display:block;color:#4a6a67;font-size:.78rem;line-height:1.4}
+.manual-metric strong{display:block;margin-top:9px;color:#104c46;font-size:1.45rem;line-height:1.2}
+.manual-result-note{line-height:1.6;font-size:.85rem;margin:12px 0}
+.manual-warning{background:#fff4dc;border-left:4px solid #d69b27;border-radius:8px;padding:13px;margin:10px 0;line-height:1.6}
+.manual-alert-card{background:#fff8ee;border:1px solid #eedac3;border-radius:9px;padding:12px;margin:8px 0;line-height:1.6}
+.manual-coverage{padding:13px;border-radius:9px;background:#eef7f7;line-height:1.6}
+@media(max-width:780px){.manual-dashboard{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.location-mode-buttons,.manual-dashboard{grid-template-columns:1fr}.manual-metric{min-height:0}}
+
+/* V5: legendas alinhadas, janela inicial no topo e modos destacados */
+.map-legend-unified{display:grid!important;grid-template-columns:1fr!important;gap:7px!important;align-items:stretch!important;width:260px!important;max-width:min(260px,calc(100% - 20px))!important}
+.map-legend-unified>span{display:grid!important;grid-template-columns:12px minmax(0,1fr) 55px;gap:9px!important;align-items:center!important;text-align:left;justify-content:initial!important;white-space:nowrap}
+.map-legend-unified>span .dot{margin:0!important;width:9px!important;height:9px!important;flex:none}
+.map-legend-unified>span strong{text-align:right!important;justify-self:end;min-width:50px}
+.map-legend-unified>small{grid-column:1/-1}
+.intro-dialog{overscroll-behavior:contain;scroll-behavior:auto;scroll-padding-top:0}
+.intro-dialog #intro-title{outline:none}
+.location-mode{display:block!important}
+.location-mode-button.is-selected{background:#bdebe1!important;color:#063b35!important;box-shadow:inset 0 0 0 2px #007b68!important}
+@media(max-width:700px){.map-legend-unified{width:215px!important;max-height:240px!important}.map-legend-unified>span{grid-template-columns:10px minmax(0,1fr) 50px;gap:5px!important;font-size:10px!important}.map-legend-unified>span strong{min-width:48px}.map-legend-unified>small{display:block!important;font-size:9px}}
