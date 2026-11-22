@@ -1,0 +1,23 @@
+RADAR CLIMÁTICO V10 — CORREÇÕES VISUAIS FINAIS
+
+Esta versão parte da V9, preservando a correção confirmada da rota /api/index no vercel.json.
+
+1. Mapa: a legenda foi movida para uma caixa ABAIXO do mapa e não deve mais cobrir os azulejos. Foi acrescentada sincronização do tamanho do Leaflet quando a página é aberta, redimensionada ou volta a ficar visível.
+2. Clima e NASA: painéis mais largos, sem caixas de rolagem dentro de outras caixas; textos longos quebram linhas sem ultrapassar seus cartões.
+3. Fontes: cartões SGB, IBGE, INMET, GeoSampa, Open-Meteo e NASA agora abrem /fonte.html?origem=... (página explicativa do Radar), onde há um botão separado para a instituição oficial. O SGB não abre mais diretamente o endpoint REST em formato bruto.
+4. API: nenhuma alteração no servidor, variáveis, permissões, rotinas de atualização ou TiDB; nenhuma migração SQL necessária.
+
+INSTALAÇÃO SEGURA
+• Guarde uma cópia da branch atual e deste ZIP.
+• Atualize apenas a branch de testes teste-radar-2026 no GitHub Desktop.
+• Faça commit e Push. Espere o novo Preview ficar Ready e teste Ctrl+F5.
+• Teste /api/versao e /diagnostico.html. A publicação correta deve exibir JSON e as verificações devem ser realizadas no Preview.
+• Verifique mapa em São Paulo / Nova Friburgo: mosaico completo, arrastar, zoom, legenda abaixo, painel ao lado/abaixo.
+• Verifique Clima e ocorrências: todos os cartões devem caber sem texto cortado.
+• Clique em Fontes e metodologia > SGB: deve abrir uma FICHA do Radar, e então o botão para abrir o portal oficial. Repita para NASA.
+• Teste também o celular.
+• Não promova para Production até validar. Se o mapa apresentar um fundo vazio apesar da sincronização, registre no navegador erros de carregamento de mosaicos (Rede/Network); não atribua erroneamente a ausência do mapa à base de riscos.
+
+TESTES: npm test; node --check public/ajustes-v10.js; node --check public/fonte.js.
+
+VALIDAÇÃO: testes automatizados, sintaxe e estrutura visual estática (1400, 960 e 390 px) concluídos. Carregamento dos mosaicos Leaflet e integração externa serão conferidos no Preview da Vercel.
