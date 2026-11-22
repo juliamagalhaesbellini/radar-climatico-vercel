@@ -39,14 +39,23 @@ async function totalsForStatus(connected,snapshotTotals){
 }
 function snapshotActivity(){const db=model(),areas=new Map(db.AreaRisco.map(a=>[a.id_area,a]));return {clima:db.DadoClimatico.slice(-30).reverse().map(r=>({...r,area:areas.get(r.id_area),origem:'Cópia de referência'})),eventos:db.EventoClimatico.slice(-30).reverse().map(r=>({...r,area:areas.get(r.id_area),origem:'Cópia de referência'})),alertas:db.Alerta.slice(-30).reverse()};}
 async function recentEonet(){
- try{const response=await fetch('https://eonet.gsfc.nasa.gov/api/v3/events?status=all&days=365&bbox=-74,6,-33,-34&limit=250',{signal:AbortSignal.timeout(5200)});
-  if(!response.ok)throw Error('HTTP '+response.status);const data=await response.json();if(!Array.isArray(data.events))throw Error('Formato inesperado');
-  const items=[];for(const item of data.events){const g=[...(item.geometry||[])].reverse().find(x=>x.type==='Point'&&Array.isArray(x.coordinates));if(!g)continue;
-   const [lon,lat]=g.coordinates;if(!Number.isFinite(lon)||!Number.isFinite(lat)||lat< -34||lat>6||lon< -74||lon> -33)continue;
-   const id=String(item.id||'');const source=(item.sources||[]).find(a=>/^https:\/\//.test(a.url||''));
-   items.push({id_evento:id,tipo_evento:String(item.title||item.categories?.[0]?.title||'Evento natural').slice(0,130),data_inicio:g.date||null,data_fim:item.closed||null,descricao:source?.url||'Catálogo NASA EONET',area:{municipio:'Referência geográfica',estado:'Brasil',latitude:lat,longitude:lon},origem:'NASA EONET · recorte geográfico do Brasil · últimos 365 dias',url_fonte:'https://eonet.gsfc.nasa.gov/'});
-  }return {items:items.slice(0,30),at:new Date().toISOString(),ok:true};
- }catch(e){return {items:[],at:null,ok:false,error:'Consulta NASA EONET indisponível; catálogo histórico preservado.'};}
+ try{
+  const endpoint='https://eonet.gsfc.nasa.gov/api/v3/events?'+new URLSearchParams({status:'all',days:'365',bbox:'-74,6,-33,-34',limit:'500'});
+  const response=await fetch(endpoint,{signal:AbortSignal.timeout(11000),headers:{Accept:'application/json'}});
+  if(!response.ok)throw Error('NASA HTTP '+response.status);
+  const data=await response.json();if(!Array.isArray(data.events))throw Error('Formato NASA inesperado');
+  const items=[];
+  for(const item of data.events){
+   const points=(item.geometry||[]).filter(g=>g.type==='Point'&&Array.isArray(g.coordinates)&&g.coordinates.length>=2).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
+   const g=points.find(x=>{const [lon,lat]=x.coordinates;return Number.isFinite(lon)&&Number.isFinite(lat)&&lon>=-74&&lon<=-33&&lat>=-34&&lat<=6;});
+   if(!g)continue;
+   const [lon,lat]=g.coordinates,source=(item.sources||[]).find(a=>/^https:\/\//.test(a.url||''));
+   const category=(item.categories||[]).map(c=>c.title).filter(Boolean).join(', ');
+   items.push({id_evento:String(item.id||''),tipo_evento:String(item.title||category||'Evento natural').slice(0,180),categoria:category,data_inicio:g.date||null,data_fim:item.closed||null,descricao:source?.url||'',area:{municipio:'Referência geográfica',estado:'Brasil',latitude:lat,longitude:lon},origem:'NASA EONET · consulta realizada em '+new Date().toISOString(),url_fonte:source?.url||'https://eonet.gsfc.nasa.gov/'});
+  }
+  items.sort((a,b)=>String(b.data_inicio||'').localeCompare(String(a.data_inicio||'')));
+  return {items:items.slice(0,60),at:new Date().toISOString(),ok:true};
+ }catch(e){console.error('NASA EONET read failed',String(e.message||e).slice(0,100));return {items:[],at:null,ok:false,error:'Consulta NASA EONET indisponível; catálogo histórico preservado.'};}
 }
 async function activity(force=false){
  if(!force&&activityCache&&Date.now()-activityCache.at<60000)return activityCache.value;
@@ -109,8 +118,21 @@ export default async function handler(req,res){const url=new URL(req.url,'https:
   return reply(res,result.failed?207:200,{ok:result.failed===0,...result});
  }
  if(req.method==='POST'&&!['/api/destino/buscar','/api/destino/consultar','/api/monitor/start','/api/monitor/stop','/api/ponto'].includes(p))return reply(res,405,{erro:'Operação de escrita indisponível nesta implantação. A base original foi preservada.'});
- if(p==='/api/diagnostico')return reply(res,200,{build:'V7',api:true,environment:env.VERCEL_ENV||'local',tidbVariablesConfigured:Boolean(env.TIDB_HOST&&env.TIDB_USER&&env.TIDB_PASSWORD),snapshotAvailable:fs.existsSync(path.join(ROOT,'modelo.json')),nasaEndpoint:'NASA EONET v3 · 365 dias · bbox Brasil',notice:'Não exponha credenciais em capturas de tela. Variáveis de Preview podem diferir das variáveis de Production.'});
- if(p==='/api/versao')return reply(res,200,{app:'RadarClimatico',build:'2026-11-22-V7-revisao',installationId:'vercel'});
+ if(p==='/api/diagnostico')return reply(res,200,{build:'V8',api:true,environment:env.VERCEL_ENV||'local',tidbVariablesConfigured:Boolean(env.TIDB_HOST&&env.TIDB_USER&&env.TIDB_PASSWORD),tidbVariableNames:{TIDB_HOST:Boolean(env.TIDB_HOST),TIDB_USER:Boolean(env.TIDB_USER),TIDB_PASSWORD:Boolean(env.TIDB_PASSWORD)},snapshotAvailable:fs.existsSync(path.join(ROOT,'modelo.json')),inmetPortal:'https://avisos.inmet.gov.br/',inmetApi:'https://apiprevmet3.inmet.gov.br/avisos/ativos',nasaEndpoint:'NASA EONET v3 · 365 dias · bbox Brasil',notice:'Sem dados sensíveis nesta resposta. Configure as variáveis em Preview na Vercel e confirme se a função responde; não compartilhe senhas.'});
+ if(p==='/api/diagnostico/fontes'){
+  const probe=async(name,url,check)=>{
+   try{const r=await fetch(url,{signal:AbortSignal.timeout(11500),headers:{'User-Agent':'RadarClimatico/1.0 (projeto educacional)','Accept':'application/json'}});
+    if(!r.ok)return {name,reachable:false,httpStatus:r.status,message:'Fonte respondeu com erro HTTP'};
+    const body=await r.json();return {name,reachable:check(body),message:check(body)?'Fonte respondeu no formato esperado':'Fonte respondeu, mas o formato precisa ser revisto'};
+   }catch(e){return {name,reachable:false,message:'Não foi possível consultar automaticamente a fonte nesta tentativa'};}
+  };
+  const results=await Promise.all([
+   probe('INMET – API de avisos ativos','https://apiprevmet3.inmet.gov.br/avisos/ativos',x=>Array.isArray(x?.hoje)||Array.isArray(x?.futuro)),
+   probe('NASA – catálogo EONET','https://eonet.gsfc.nasa.gov/api/v3/events?limit=1&days=14&status=all',x=>Array.isArray(x?.events))
+  ]);
+  return reply(res,200,{checkedAt:new Date().toISOString(),results,notice:'Indisponibilidade da API não indica ausência de avisos. Consulte o portal oficial do INMET.'});
+ }
+ if(p==='/api/versao')return reply(res,200,{app:'RadarClimatico',build:'2026-11-22-V8-fontes',installationId:'vercel'});
  if(p==='/api/schema')return reply(res,200,{entidades:schema,rotulos:labels,armazenamento:'Snapshot de referência; TiDB opcional somente leitura'});
  if(p==='/api/status'){const db=model(),conn=await connectionStatus();const totals=await totalsForStatus(conn.connected,Object.fromEntries(Object.keys(schema).map(k=>[k,db[k].length])));const checkedAt=new Date().toISOString();const activities={status:{checkedAt,clima:'Consulta meteorológica independente',nasa:'NASA EONET consultada na seção Ocorrências',storage:conn.connected?'TiDB verificado':'Cópia de referência'}};return reply(res,200,{persistencia:{modo:conn.connected?'TiDB conectado + cópia de referência':conn.configured?'TiDB configurado + cópia de referência':'Cópia de referência',conectado:conn.connected,mensagem:conn.message},atividade:activities.status,fontes:{checkedAt:activities.status.checkedAt,nextCheckAt:null,state:activities.status.clima+' · '+activities.status.nasa+'. A extração dos setores é estática.',version:'atividade-2026-11-22'},monitor:{active:false,position:null,checkedAt:null,status:'Monitoramento por requisição; a consulta manual não ativa alertas automáticos',weather:null,inside:[],alerts:[],error:null},totais:totals,totaisOrigem:conn.connected?'TiDB (contagem verificada ou cópia no caso de indisponibilidade)':'Cópia de referência'});}
  if(p==='/api/modelo'){const type=url.searchParams.get('entidade');if(!schema[type])return reply(res,400,{erro:'Entidade inválida'});const offset=Math.max(0,Math.floor(Number(url.searchParams.get('offset'))||0)),limit=Math.min(100,Math.max(1,Math.floor(Number(url.searchParams.get('limit'))||20)));const page=await tablePage(type,offset,limit);return reply(res,200,{entidade:type,campos:schema[type],...page});}
@@ -118,7 +140,7 @@ export default async function handler(req,res){const url=new URL(req.url,'https:
   const lat=Number(url.searchParams.get('lat')),lon=Number(url.searchParams.get('lon'));
   if(!url.searchParams.has('lat')||!url.searchParams.has('lon')||!validPoint({lat,lon}))return reply(res,400,{erro:'Coordenadas inválidas'});
   try{return reply(res,200,await destination.official({lat,lon}));}
-  catch(e){return reply(res,503,{available:false,partial:true,alerts:[],error:'O INMET não pôde ser consultado nesta tentativa. Consulte o portal oficial.'});}
+  catch(e){return reply(res,503,{available:false,partial:true,alerts:[],error:'Não foi possível verificar os avisos atuais pela API do INMET. Isso não significa ausência de avisos.',url:'https://avisos.inmet.gov.br/',source:'INMET'});}
  }
  if(p==='/api/atividade')return reply(res,200,await activity(url.searchParams.get('refresh')==='1'));
  if(p==='/api/destino/buscar'){const q=req.body?.q;if(typeof q!=='string'||q.trim().length<3||q.length>180)return reply(res,400,{erro:'Endereço inválido'});return reply(res,200,await destination.search(q));}

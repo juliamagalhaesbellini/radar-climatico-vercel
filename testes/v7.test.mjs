@@ -6,7 +6,7 @@ const makeRes=()=>({statusCode:200,headers:{},setHeader(k,v){this.headers[k]=v;}
 test('diagnóstico informa configuração sem divulgar credenciais',async()=>{
  const res=makeRes();await handler({url:'/api/diagnostico',method:'GET',headers:{}},res);
  assert.equal(res.statusCode,200);assert.equal(typeof res.payload.tidbVariablesConfigured,'boolean');
- assert.ok(!JSON.stringify(res.payload).includes('TIDB_PASSWORD='));assert.equal(res.payload.build,'V7');
+ assert.ok(!JSON.stringify(res.payload).includes('TIDB_PASSWORD='));assert.equal(res.payload.build,'V8');
 });
 test('consulta de avisos rejeita coordenadas inválidas',async()=>{
  const res=makeRes();await handler({url:'/api/avisos?lat=999&lon=-44',method:'GET',headers:{}},res);
@@ -15,7 +15,7 @@ test('consulta de avisos rejeita coordenadas inválidas',async()=>{
 test('fonte INMET indisponível não é confundida com ausência de avisos',async()=>{
  const old=global.fetch;global.fetch=async()=>{throw Error('fonte inacessível')};
  try{const res=makeRes();await handler({url:'/api/avisos?lat=-22.2&lon=-42.5',method:'GET',headers:{}},res);
- assert.equal(res.statusCode,503);assert.equal(res.payload.available,false);assert.match(res.payload.error,/não pôde ser consultado/i);
+ assert.equal(res.statusCode,503);assert.equal(res.payload.available,false);assert.match(res.payload.error,/não foi possível verificar/i);
  }finally{global.fetch=old;}
 });
 test('histórico NASA/EONET foi preservado com metadados',()=>{

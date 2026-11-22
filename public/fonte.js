@@ -13,3 +13,27 @@ const fields=[['Identificador do registro',params.get('id')],['Ocorrência / eve
 for(const [label,value] of fields){if(!value)continue;const article=document.createElement('article'),small=document.createElement('small'),strong=document.createElement('strong');small.textContent=label;strong.textContent=value.slice(0,800);article.append(small,strong);$('source-info').append(article);}
 if(!$('source-info').children.length)$('source-info').textContent='Esta página apresenta a metodologia da fonte. Para consultar os registros atuais, abra o site oficial.';
 })();
+// Ficha tratada de um evento NASA/EONET: não abre o JSON bruto como página principal.
+if(params.get('origem')==='nasa'){
+ const target=$('source-info');
+ const add=(label,value)=>{if(value==null||value==='')return;const a=document.createElement('article'),s=document.createElement('small'),b=document.createElement('strong');s.textContent=label;b.textContent=String(value).slice(0,700);a.append(s,b);target.append(a);};
+ const when=t=>{if(!t)return 'Não informado';const a=new Date(t);return isNaN(a.getTime())?'Não informado':a.toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});};
+ const safeLink=(text,href)=>{if(!/^https:\/\//i.test(href||''))return;try{const u=new URL(href);if(!['https:'].includes(u.protocol))return;const a=document.createElement('a');a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';a.textContent=text;a.style.marginRight='10px';a.style.marginTop='6px';a.style.display='inline-block';$('source-link').parentElement.append(a);}catch{}};
+ fetch('/data/nasa-historico-v7.json').then(r=>{if(!r.ok)throw Error('Arquivo indisponível');return r.json();}).then(data=>{
+  const id=params.get('id')||'';
+  const record=(data.records||[]).find(r=>{const desc=String(r.descricao||'');return desc.includes(id)||String(r.id_evento)===id;});
+  if(!record)return;
+  add('Tipo de evento',record.tipo_evento);
+  add('Data de início no catálogo',when(record.data_inicio));
+  add('Data de encerramento no catálogo',when(record.data_fim));
+  add('Estado ou referência geográfica',record.area?.estado||'Brasil');
+  if(Number.isFinite(Number(record.area?.latitude))&&Number.isFinite(Number(record.area?.longitude)))add('Ponto geográfico de referência',Number(record.area.latitude).toFixed(4)+', '+Number(record.area.longitude).toFixed(4));
+  add('Situação',record.data_fim?'Evento encerrado no catálogo':'O catálogo não informa data de encerramento. Não é confirmação de atividade atual.');
+  add('Data do arquivo consultado',data.archiveDate+' (histórico, não observação em tempo real)');
+  const nasa=String(record.descricao||'').match(/https:\/\/eonet\.gsfc\.nasa\.gov\/api\/v3\/events\/EONET_\d+/)?.[0];
+  if(nasa)safeLink('Conferir registro original NASA/EONET (dados técnicos)',nasa);
+  const original=String(record.descricao||'').match(/https:\/\/(?!eonet\.gsfc\.nasa\.gov)[^\s·]+/)?.[0];
+  if(original)safeLink('Abrir referência original do evento',original);
+  $('source-note').textContent='Este é um evento ambiental catalogado pela NASA/EONET, com informação espacial aproximada. Não é um aviso meteorológico vigente nem representa toda a área afetada. Verifique a data de cada registro.';
+ }).catch(()=>{add('Consulta NASA', 'O histórico detalhado não está acessível neste momento. Utilize o portal oficial no botão acima.');});
+}

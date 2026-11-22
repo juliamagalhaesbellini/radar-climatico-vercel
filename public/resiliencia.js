@@ -2,7 +2,7 @@
 (()=>{'use strict';
 const TIMEOUT=11000;
 function abort(ms=TIMEOUT){return AbortSignal.timeout(ms);}
-async function json(url, options={}){const res=await fetch(url,{...options,signal:abort()});const raw=await res.text();let data;try{data=JSON.parse(raw);}catch{throw Error('Serviço retornou resposta incompleta.');}if(!res.ok)throw Error(data?.erro||'Serviço indisponível (HTTP '+res.status+').');return data;}
+async function json(url, options={}){const limit=String(url).startsWith('/api/destino/consultar')?38000:String(url).startsWith('/api/avisos')?34000:TIMEOUT;const res=await fetch(url,{...options,signal:abort(limit)});const raw=await res.text();let data;try{data=JSON.parse(raw);}catch{throw Error('Serviço retornou resposta incompleta.');}if(!res.ok)throw Error(data?.erro||'Serviço indisponível (HTTP '+res.status+').');return data;}
 const point=p=>p&&Number.isFinite(Number(p.lat))&&Number.isFinite(Number(p.lon))&&Math.abs(p.lat)<=90&&Math.abs(p.lon)<=180;
 async function search(q){
  const base=q.trim();if(base.length<3)throw Error('Digite uma cidade, bairro ou endereço.');
@@ -28,7 +28,7 @@ async function weather(p){
  if(!hours.length)throw Error('Previsão horária vazia');
  return {available:true,fetchedAt:new Date().toISOString(),timezone:w.timezone||'UTC',current:{time:new Date(w.current.time*1000).toISOString(),temperature:number(w.current.temperature_2m),humidity:number(w.current.relative_humidity_2m),rain:number(w.current.precipitation),code:number(w.current.weather_code),wind:number(w.current.wind_speed_10m)},hours,source:'Open-Meteo — consulta direta',url:'https://open-meteo.com/en/docs'};
 }
-async function checkOfficial(p){try{const res=await fetch('/api/avisos?'+new URLSearchParams({lat:String(p.lat),lon:String(p.lon)}),{signal:AbortSignal.timeout(7500),cache:'no-store'});if(!res.ok)throw Error('Fonte indisponível');const data=await res.json();if(data.available===true)return data;}catch{}return {available:false,partial:true,alerts:[],error:'Não foi possível confirmar os avisos INMET. Confira a página oficial.'};}
+async function checkOfficial(p){try{const res=await fetch('/api/avisos?'+new URLSearchParams({lat:String(p.lat),lon:String(p.lon)}),{signal:AbortSignal.timeout(34000),cache:'no-store'});if(!res.ok)throw Error('Fonte indisponível');const data=await res.json();if(data.available===true)return data;}catch{}return {available:false,partial:true,alerts:[],error:'Não foi possível confirmar os avisos INMET. Confira a página oficial.'};}
 async function consult(p){const [w,o]=await Promise.all([weather(p),checkOfficial(p)]);return {consultedAt:new Date().toISOString(),point:{lat:Number(p.lat),lon:Number(p.lon)},weather:w,official:o,sectors:[],riskCoverage:'Setores locais não verificados na consulta alternativa. Ausência de setores não significa segurança.',durationNotice:'A duração real de um alagamento ou deslizamento não pode ser determinada apenas pela previsão.',alternative:true};}
 async function activity(){
  const now=new Date().toISOString();const value={status:{clima:'Consulta alternativa aos serviços meteorológicos públicos',eventos:'Eventos catalogados da NASA, quando acessíveis',nasa:'NASA EONET: verificando',checkedAt:now,storage:'Consulta direta — TiDB não verificado'},clima:[],eventos:[],alertas:[]};
