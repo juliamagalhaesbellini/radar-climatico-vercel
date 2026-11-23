@@ -1,0 +1,22 @@
+RADAR CLIMÁTICO V12 — MODOS DE LOCALIZAÇÃO SEPARADOS
+
+O que mudou:
+- Painel de busca manual mostra exclusivamente o endereço escolhido e seus resultados.
+- Painel GPS mostra exclusivamente a consulta feita com a posição do dispositivo, seus indicadores, avisos e histórico.
+- A chance de chuva nas próximas 24 h aparece no painel GPS com o mesmo estilo dos cartões da busca manual.
+- Se o GPS recorrer à consulta alternativa, seu painel mostrará o dashboard meteorológico completo sem duplicar o cartão.
+- As consultas não sobrescrevem os resultados do outro modo, inclusive quando terminam após o usuário trocar de aba.
+- A troca para manual interrompe o monitoramento GPS ativo, conforme comportamento preexistente do projeto.
+
+PARA TESTAR ANTES DE PUBLICAR:
+1. Atualize apenas a branch teste-radar-2026 e abra o Preview Vercel.
+2. Faça uma consulta manual, por exemplo Nova Friburgo, RJ, e anote a temperatura e os avisos.
+3. Clique no botão GPS; não devem aparecer dados de Nova Friburgo quando obtidos pela busca manual.
+4. Ative o GPS e confira o cartão 'Maior chance de chuva (24 h)' e data da fonte.
+5. Volte para a busca manual; o resultado manual anterior pode continuar visível, mas não os cartões do GPS.
+6. Confira /api/versao e /diagnostico.html; a publicação não altera tabelas do TiDB.
+7. Valide também no celular. Não promova à produção antes desses testes.
+
+A API manteve seu funcionamento; apenas o identificador /api/versao foi atualizado para V12.
+NÃO HOUVE alteração de regras de API, banco de dados ou configuração de Vercel.
+Previsões são estimativas e as informações de risco não substituem alertas oficiais.

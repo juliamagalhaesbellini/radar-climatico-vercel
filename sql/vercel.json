@@ -1,0 +1,22 @@
+{
+  "version": 2,
+  "functions": {
+    "api/index.mjs": {
+      "memory": 1024,
+      "maxDuration": 60,
+      "includeFiles": "{modelo.json,geo-index.json,public/data/**}"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "/api/index"
+    }
+  ],
+  "crons": [
+    {
+      "path": "/api/cron/clima",
+      "schedule": "0 9 * * *"
+    }
+  ]
+}

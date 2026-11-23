@@ -1,0 +1,21 @@
+/* Visual público V8: mapa científico, fonte acessível e catálogo NASA. */
+.v8-ocean-map{margin:18px 0 20px;padding:16px;border:1px solid #b5d8d4;border-radius:16px;background:#f5fbfa;max-width:100%}
+.v8-ocean-map h4{margin:0 0 12px;font-size:clamp(16px,2vw,21px);line-height:1.35}
+.v8-ocean-map img{width:100%;height:auto;display:block;object-fit:contain;border-radius:7px;background:white}
+.v8-ocean-map figcaption{margin:12px 0;font-size:13px;line-height:1.6;color:#355e5a}
+.v8-ocean-map a,.v8-inmet-help a,.v8-api-tip a,.v8-inmet-activity a,.v8-nasa-event a{color:#0e655f;font-weight:650;text-underline-offset:3px}
+.v8-map-fallback{padding:24px 16px;border-radius:10px;background:#edf6f7}
+.v8-ocean-scale{height:64px;background:linear-gradient(90deg,#133d8e 0%,#5c9ccc 25%,#f6f9f8 49%,#ffb364 68%,#9f1736 100%);display:flex;justify-content:space-between;align-items:end;padding:5px;color:#101928;font-weight:700;font-size:12px;gap:5px}
+.v8-map-fallback[hidden]{display:none!important}
+.enso-map-explainer,.v7-enso-diagram,.v7-enso-locator{display:none!important}
+.v8-inmet-help,.v8-api-tip,.v8-inmet-activity{border:1px solid #a6d4c8;border-radius:12px;padding:14px 16px;background:#f0f8f6;margin:16px 0;line-height:1.55}
+.v8-inmet-help p,.v8-api-tip p{margin:8px 0}
+.v8-inmet-activity{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:center}
+.v8-nasa-controls{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0 7px}
+.v8-nasa-controls select{max-width:100%;min-width:160px;border-radius:8px;padding:9px;border:1px solid #bdd3cd;background:white;color:#18413b}
+.v8-nasa-count{font-size:12px;color:#496b62;line-height:1.5}
+#v7-nasa-results{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:12px}
+.v8-nasa-event{border:1px solid #d2e3df;border-radius:13px;padding:13px;background:#fff;display:flex;flex-direction:column;gap:6px;line-height:1.45;overflow-wrap:anywhere}
+.v8-nasa-event b{font-size:14px}.v8-nasa-event span,.v8-nasa-event small{font-size:12px;color:#4b6a62}
+.v8-nasa-event a{font-size:12px;margin-top:auto}
+@media(max-width:600px){.v8-nasa-controls select{width:100%}.v8-ocean-map{padding:10px}.v8-ocean-scale{font-size:10px}}

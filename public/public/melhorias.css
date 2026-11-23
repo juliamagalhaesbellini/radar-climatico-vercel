@@ -1,0 +1,78 @@
+/* Radar Climático 2026 · interface visual e legibilidade */
+.geo-find,.monitor-manual,.sector-filterbox{border:1px solid var(--line,#d7e5df);background:var(--surface,#fff);border-radius:16px;padding:18px;margin:15px 0 22px;box-shadow:0 2px 18px #153b3010}
+.geo-find form,.monitor-manual form{display:flex;flex-direction:column;gap:9px}
+.geo-find label,.monitor-manual label,.sector-filterbox label{display:flex;flex-direction:column;gap:7px;font-size:13px;font-weight:700;color:var(--ink,#1c3831)}
+.geo-find-controls{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch}
+.geo-find-controls input{flex:1;min-width:min(210px,100%);min-height:47px;border:1px solid var(--line,#d7e5df);border-radius:10px;padding:11px 12px;font-size:15px;background:var(--surface,#fff);color:var(--ink,#1c3831)}
+.geo-find-controls button{min-height:47px}
+.geo-find-results{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.geo-result-button{background:var(--surface,#fff);color:var(--ink,#193a35);border:1px solid var(--line,#c9ded6);border-radius:10px;text-align:left;padding:11px;cursor:pointer;font:inherit}
+.geo-result-button:hover,.geo-result-button:focus-visible{border-color:#1f7863;outline-offset:2px;background:var(--mint,#e8f3ed)}
+.sector-filterbox{display:grid;grid-template-columns:2fr repeat(3,minmax(130px,1fr)) auto;align-items:end;gap:12px}
+.sector-filterbox input,.sector-filterbox select{height:44px;width:100%;border:1px solid var(--line,#c9ded6);border-radius:9px;background:var(--surface,#fff);color:var(--ink,#193a35);padding:9px;font:inherit;font-weight:400;min-width:0}
+.sector-filterbox button{min-height:44px}
+.map-legend-unified{display:flex;flex-direction:column;gap:7px!important;width:min(255px,calc(100% - 20px));max-height:235px;overflow:auto;padding:12px 14px!important;background:rgba(255,255,255,.96)!important;color:#193b34!important;border-radius:12px!important;box-shadow:0 4px 22px #0003}
+.map-legend-unified b{font-size:12px}.map-legend-unified span{display:flex;align-items:center;gap:8px;justify-content:space-between;font-size:12px!important}
+.map-legend-unified strong{margin-left:auto;font-weight:800;font-variant-numeric:tabular-nums}
+.map-legend-unified small{font-size:10px;line-height:1.4;color:#45685d}
+.donut-labels p{font-size:12px;line-height:1.6;margin:0;max-width:170px;white-space:normal;color:var(--muted,#658078)}
+.enso-visual{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(220px,1fr);gap:18px;margin:18px 0}
+.enso-visual>div,.enso-steps{border:1px solid var(--line,#d6e5df);background:var(--surface,#fff);border-radius:15px;padding:17px;min-width:0}
+#enso-pacific-map{height:280px;width:100%;border-radius:12px;z-index:0;margin:12px 0;background:#d9eceb}
+#enso-brasil-map{height:280px;width:100%;border-radius:12px;z-index:0;margin:12px 0;background:#d9eceb}
+.enso-consult input,.enso-consult select{display:block;width:100%;max-width:500px;padding:10px 12px;border:1px solid var(--line,#c9ded6);background:var(--surface,#fff);color:var(--ink,#193b34);border-radius:9px;min-height:45px;margin:8px 0}
+.enso-consult label{display:block;margin-top:10px;font-weight:700}
+.enso-consult #enso-ver-cidade{margin:9px 0}
+.enso-panel a{color:#146e73;text-decoration:underline;text-underline-offset:3px}
+.enso-steps p{margin:11px 0;line-height:1.6}
+.destination-dashboard{display:grid;gap:15px;margin:20px 0 24px}
+.destination-bars{display:flex;align-items:flex-end;gap:5px;padding:25px 14px 28px;border:1px solid var(--line,#d6e5df);border-radius:15px;background:var(--surface,#fff);height:235px;overflow-x:auto;overscroll-behavior-x:contain}
+.destination-hour{flex:1 0 25px;max-width:55px;min-width:25px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;position:relative}
+.destination-hour-bar{min-height:3px;min-width:14px;width:78%;border-radius:6px 6px 2px 2px;background:#258b9a;display:block}
+.destination-hour.danger .destination-hour-bar{background:#de8741}
+.destination-hour>small{position:absolute;bottom:-20px;font-size:10px;white-space:nowrap;color:var(--muted,#45645a)}
+.destination-hour>span{font-size:10px;color:var(--muted,#45645a)}
+.destination-chart-legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--muted,#45645a)}
+.destination-chart-legend i{display:inline-block;width:10px;height:10px;margin-right:5px;background:#258b9a;border-radius:2px}
+.destination-forecast-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:9px}
+.destination-forecast-cards article{background:var(--surface,#fff);border:1px solid var(--line,#d6e5df);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:4px;font-size:12px}
+.destination-forecast-cards b{font-size:17px}
+.destination-weather-table-details{margin:12px 0;border:1px solid var(--line,#d6e5df);border-radius:13px;padding:13px}
+.destination-weather-table-details summary{cursor:pointer;font-weight:700;padding:5px 0}
+.destination-guidance{border-left:4px solid #468b87;background:#e7f5f4!important;padding:16px 18px;line-height:1.6}
+.destination-guidance.strong{background:#fff3df!important;border-color:#d8a248}
+.destination-guidance.urgent{background:#fde6e2!important;border-color:#cb5c50}
+.destination-guidance ul{padding-left:22px;margin:10px 0}.destination-guidance li{margin:5px 0}.destination-guidance h4{margin:0 0 7px}
+body.dark .destination-guidance,body.dark .destination-guidance.strong,body.dark .destination-guidance.urgent{background:#243e3b!important;color:#ebf8f5;border-color:#d7aa56}
+body.dark .map-legend-unified{background:rgba(24,50,44,.96)!important;color:#effaf5!important}
+body.dark .map-legend-unified small{color:#c0dad1}
+body.dark .geo-find,body.dark .monitor-manual,body.dark .sector-filterbox,body.dark .enso-visual>div{background:var(--surface,#173a32)}
+@media(max-width:1100px){.sector-filterbox{grid-template-columns:repeat(2,minmax(0,1fr))}.sector-filterbox label:first-child{grid-column:1/-1}}
+@media(max-width:700px){.geo-find,.monitor-manual,.sector-filterbox{padding:13px}.geo-find-controls{display:grid;grid-template-columns:1fr}.geo-find-controls input{min-width:0;width:100%}.sector-filterbox{grid-template-columns:1fr 1fr;gap:10px}.sector-filterbox label:first-child,.sector-filterbox button{grid-column:1/-1}.enso-visual{grid-template-columns:1fr}#enso-pacific-map,#enso-brasil-map{height:245px}.map-legend-unified{max-height:190px;width:175px!important;bottom:18px!important;padding:9px!important}.map-legend-unified b,.map-legend-unified span{font-size:10px!important}.map-legend-unified small{display:none}.destination-bars{padding:20px 10px 27px;height:180px}.destination-hour{flex-basis:26px}.destination-hour>span{font-size:9px}}
+
+/* Ajustes de acessibilidade e visual - novembro de 2026 */
+.radar-point-pin{background:transparent!important;border:0!important;box-shadow:none!important}.radar-point-pin span{display:block;width:18px;height:18px;border:3px solid #fff;border-radius:50%;background:#087f8c;box-shadow:0 0 0 2px #12636e,0 3px 8px #3336}.enso-year{background:linear-gradient(120deg,#eff9fb,#fff8e8);border:1px solid #b0dbe0;border-radius:16px;padding:20px 22px;margin:14px 0 24px;color:#183c42}.enso-year-label{font-size:.77rem;letter-spacing:.09em;font-weight:800;color:#1b6872}.enso-year h3{font-size:1.25rem;margin:9px 0}.enso-year p{line-height:1.55;margin:8px 0}.enso-live-weather,.monitor-manual-weather{border:1px solid #c8dfe1;border-radius:13px;padding:17px;background:#f5fbfc;margin:13px 0;color:#183d41}.enso-live-weather h4,.monitor-manual-weather h3{margin:0 0 10px;font-size:1.12rem}.enso-weather-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:13px 0}.enso-weather-metrics>div{background:white;border-radius:9px;padding:12px;border:1px solid #e4ebee}.enso-weather-metrics small{display:block;color:#47666b;font-size:.8rem}.enso-weather-metrics strong{display:block;font-size:1.1rem;margin-top:5px}@media(max-width:650px){.enso-weather-metrics{grid-template-columns:1fr}.enso-year{padding:14px}}
+
+.enso-map-explainer{margin:12px 0;padding:12px 16px;border-radius:12px;background:#eaf5f8;border-left:4px solid #db7648;color:#163b4b;display:flex;flex-direction:column;gap:4px;font-size:14px;line-height:1.5}.enso-map-explainer strong{font-size:16px;color:#124c60}
+
+/* V4: escolha clara entre GPS e busca manual */
+.location-mode{padding:18px;margin:17px 0 20px;border:1px solid #bcd8d5;border-radius:16px;background:#f3faf9}
+.location-mode-heading{margin:0 0 12px;font-size:1rem;font-weight:750;color:#123f3d}
+.location-mode-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.location-mode-button{min-height:52px;padding:11px 15px;border:2px solid #c9dcdb;border-radius:12px;background:white;color:#174443;text-align:center;cursor:pointer;font:inherit;font-weight:700}
+.location-mode-button.is-selected{border-color:#006a60;background:#dff4ef;box-shadow:inset 0 0 0 1px #006a60}
+.location-mode-button:focus-visible{outline:3px solid #f7b84e;outline-offset:2px}
+.location-mode-status{margin-top:13px;padding:11px 13px;background:white;border-radius:9px;border-left:4px solid #08776b;color:#214e4c;font-size:.88rem;line-height:1.65}
+#gps-mode-panel[hidden],#manual-mode-panel[hidden],.gps-retry[hidden]{display:none!important}
+.gps-retry{margin:8px 0}
+.monitor-manual-weather{margin-top:16px!important}
+.manual-dashboard{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:13px 0}
+.manual-metric{border:1px solid #d6e7e5;border-radius:12px;padding:14px;background:#fff;min-height:90px}
+.manual-metric small{display:block;color:#4a6a67;font-size:.78rem;line-height:1.4}
+.manual-metric strong{display:block;margin-top:9px;color:#104c46;font-size:1.45rem;line-height:1.2}
+.manual-result-note{line-height:1.6;font-size:.85rem;margin:12px 0}
+.manual-warning{background:#fff4dc;border-left:4px solid #d69b27;border-radius:8px;padding:13px;margin:10px 0;line-height:1.6}
+.manual-alert-card{background:#fff8ee;border:1px solid #eedac3;border-radius:9px;padding:12px;margin:8px 0;line-height:1.6}
+.manual-coverage{padding:13px;border-radius:9px;background:#eef7f7;line-height:1.6}
+@media(max-width:780px){.manual-dashboard{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.location-mode-buttons,.manual-dashboard{grid-template-columns:1fr}.manual-metric{min-height:0}}

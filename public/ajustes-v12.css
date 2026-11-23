@@ -1,0 +1,11 @@
+/* V12 — separação real entre GPS e busca manual, com métricas legíveis. */
+#monitoramento #gps-mode-panel[hidden],#monitoramento #manual-mode-panel[hidden]{display:none!important}
+#monitoramento .gps-exclusive-results{min-width:0}
+#monitoramento #gps-chance-card{box-sizing:border-box;min-height:0;margin:0 0 17px;background:#f1f9fb;border-color:#b5d9df;max-width:330px;overflow-wrap:anywhere}
+#monitoramento #gps-chance-card small{font-size:13px;line-height:1.5;color:#295c66;font-weight:650}
+#monitoramento #gps-chance-card strong{font-size:clamp(19px,2.2vw,26px);color:#086374}
+#monitoramento #gps-chance-info{display:block;font-size:11px;line-height:1.55;color:#52737a;margin-top:7px}
+#monitoramento #gps-chance-card[hidden],#monitoramento #monitor-gps-weather[hidden]{display:none!important}
+#monitoramento #monitor-gps-weather{min-width:0;overflow-wrap:anywhere}
+#monitoramento #monitor-query-result{min-width:0}
+@media(max-width:550px){#monitoramento #gps-chance-card{max-width:none;width:100%}}

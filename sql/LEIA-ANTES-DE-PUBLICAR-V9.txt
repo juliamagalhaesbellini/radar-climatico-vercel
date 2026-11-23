@@ -1,0 +1,83 @@
+RADAR CLIMÁTICO — V9 (22/11/2026)
+CORREÇÕES: GRÁFICO DE CHUVA, GPS, RECORTE DO MAPA E DESEMPENHO
+
+Esta é uma atualização da V8, já com a correção da rota da API da Vercel preservada.
+Foi produzida para TESTE NA BRANCH teste-radar-2026, sem alterar o site oficial.
+
+1. O QUE FOI CORRIGIDO
+
+A) Gráfico de chuva do destino
+   - Título explicativo, três indicadores-resumo (pico, acumulado, chance de chuva).
+   - Legenda com cinco níveis visuais, cores diferentes e escala em mm por hora.
+   - Horários e informações de temperatura/chance de chuva ao focar ou apontar para as barras.
+   - As faixas de cor são DIDÁTICAS, não classificações nem avisos oficiais do INMET.
+
+B) GPS / alertas por localização
+   - A posição obtida não é confundida com existência de setor de risco naquele ponto.
+   - Quando o ponto não pertence a um setor cadastrado, a tela informa a referência
+     cadastrada MAIS PRÓXIMA e a distância aproximada até o PONTO DE REFERÊNCIA.
+   - A distância NÃO é até o perímetro de risco; não se pode concluir segurança local.
+   - Se o monitoramento principal não trouxer previsão, tenta consulta meteorológica pontual
+     sem desligar o GPS nem deslocar automaticamente a tela.
+   - Mantidos os modos separados GPS e pesquisa manual, com aviso de limitações.
+
+C) Resumo lateral, legenda e dashboard do mapa
+   - Contagem dos setores por grau e tipos de risco = pontos de referência visíveis
+     NO TRECHO ATUAL DO MAPA, após filtros já escolhidos.
+   - Os números se atualizam ao mover ou aproximar o mapa.
+   - Exibe zero com explicação quando não há setores cadastrados naquele trecho.
+   - As estatísticas gerais no topo continuam representando os resultados dos FILTROS;
+     essa diferença é indicada no texto, para não confundir com o recorte do mapa.
+
+D) Desempenho dos filtros (INP)
+   - Marcadores são reutilizados entre filtragens quando possível.
+   - Atualização pesada de marcadores é agendada após a resposta inicial da interface.
+   - Contagem do recorte do mapa é atualizada com pequeno intervalo para evitar
+     recálculos a cada evento de deslocamento.
+   - O aviso INP do Chrome pode ainda aparecer em aparelhos lentos ou em bases enormes;
+     a medição final depende dos testes no dispositivo usado na apresentação.
+
+E) Publicação
+   - Preserva o ajuste que fez /api/versao responder JSON (vercel.json => /api/index).
+   - Nova identificação V9 e novo cache de arquivos da aplicação (service worker).
+   - Mantém INMET, NASA/EONET, banco TiDB, El Niño e todos os arquivos anteriores.
+   - Nenhum SQL de migração é necessário para esta atualização.
+
+2. COMO PUBLICAR SOMENTE PARA TESTES (GitHub Desktop)
+   - Faça backup da pasta atual ou mantenha salvo o ZIP da V8.
+   - Confirme que a branch atual no GitHub Desktop é teste-radar-2026.
+   - Em Repository > Show in Explorer, abra a pasta raiz do repositório.
+   - Extraia ESTE ZIP, abra a pasta radar-climatico-vercel dentro dele e copie o
+     CONTEÚDO dela para a raiz do repositório, substituindo arquivos antigos.
+   - Não apague .git, não envie .env ou senhas ao GitHub.
+   - Summary: Radar Climático V9 - Gráfico, GPS, mapa e desempenho
+   - Commit to teste-radar-2026 > Push origin.
+   - Na Vercel, abra Deployments > Preview V9 (Ready) > Visit.
+   - Não clique em Promote to Production antes de conferir tudo.
+
+3. ROTEIRO DE VERIFICAÇÃO MANUAL NO PREVIEW
+   1) /api/versao deve mostrar JSON (não código JS). Confirme build V9.
+   2) /diagnostico.html deve validar API, TiDB, INMET e NASA.
+   3) Clima no destino: consulte Nova Friburgo ou outra cidade; teste as janelas
+      3h, 24h e 48h. Confira legenda colorida, totais, horários e avisos.
+   4) GPS: selecione GPS, autorize localização e clique Ativar monitoramento.
+      Se não houver setor contendo seu ponto, procure a referência mais próxima.
+      Verifique que o painel não chama isso de ausência de risco.
+   5) Busca manual: alterne o modo e pesquise uma cidade, verificando o rótulo do modo.
+   6) Mapa: observe o número de setores por grau e processo no painel lateral.
+      Aproxime São Paulo, arraste para outra área e confirme que os números mudam.
+      Verifique que o total geral da página usa outro escopo (filtros).
+   7) Teste os filtros por UF, risco e processo e o botão Redefinir filtros.
+   8) Teste em celular e computador. Se o Chrome mostrar o alerta INP, anote o tempo.
+
+4. TESTES EXECUTADOS ANTES DE GERAR ESTE ARQUIVO
+   - 31 testes automatizados de código aprovados (npm test).
+   - Sintaxe JS e função Node verificada (node --check).
+   - Funções de distância geográfica e contagens do recorte testadas com dados simulados.
+   - Estrutura e integridade do ZIP verificadas.
+
+LIMITAÇÃO: o navegador automatizado do ambiente de desenvolvimento bloqueou
+acesso a sites locais. Por isso, não foi possível validar visualmente a V9
+nem medir INP, GPS ou fontes externas dentro do Preview real da Vercel.
+Os testes acima não garantem funcionamento completo em todos os dispositivos.
+O site oficial (branch main) permanece intacto até você publicá-lo.

@@ -1,0 +1,31 @@
+RADAR CLIMÁTICO — V11 | AJUSTES VISUAIS, GPS E EVENTOS BRASIL
+
+Esta é a V10 com correções pontuais adicionais. A rota /api/index está preservada.
+
+O QUE FOI IMPLEMENTADO
+1. Alertas por localização: painel de status visual com modo GPS ativo, GPS desativado ou busca manual. Explicações em linguagem simples e cartões com mais contraste e espaço.
+2. Clima, ocorrências e avisos: cada tema ocupa uma faixa completa da tela. Cartões em grade adaptável, maiores e sem recortes ou barras de rolagem dentro de cartões.
+3. NASA/EONET: o endpoint da API filtra geograficamente eventos pelo ponto da NASA contido na malha publicada das 27 UFs brasileiras, não apenas por bounding box (que incluía Bolívia/Paraguai). Títulos ao vivo são exibidos por tipo em português, preservando o nome original na descrição e a fonte consultável.
+4. Histórico NASA: cópia local conferida espacialmente. A origem e as datas permanecem apresentadas como históricas, não avisos vigentes.
+5. Cache do site atualizado para carregar a nova interface.
+
+NÃO MUDAMOS: TiDB, credenciais, tabela, cron, permissões, dados de produção, rotas de previsão ou código de notificação. Nenhum SQL necessário.
+
+PUBLICAÇÃO SEGURA
+- NÃO envie diretamente para a branch main.
+- No GitHub Desktop use a branch teste-radar-2026; substitua os arquivos pelo conteúdo da pasta radar-climatico-vercel (não adicione essa pasta como subpasta extra).
+- Commit: Radar Climático V11 - GPS visual e eventos do Brasil
+- Faça Push origin e aguarde Preview Ready na Vercel.
+- Teste /api/versao: deve responder JSON com build contendo V11.
+- Teste /diagnostico.html: API, TiDB, INMET e NASA devem responder no ambiente Preview. O rótulo V8 do diagnóstico pode ser um texto antigo; o JSON /api/versao identifica o build real.
+- Teste GPS e modo manual, observe atualização de status, testando no computador e celular.
+- Em Clima, ocorrências e avisos: a consulta NASA ao vivo deve apresentar somente pontos dentro do território brasileiro; cartões devem caber em 1400, 960 e 390 pixels.
+- Eventos de fronteira podem ter títulos internacionais na origem NASA. O Radar usa o ponto do catálogo, que não representa toda a área afetada.
+- Caso alguma fonte externa falhe, não declare ausência de riscos. Não publique no site oficial antes dos testes manuais.
+
+TESTES REALIZADOS
+- 42 testes automatizados de código incluindo territórios dentro e fora do Brasil, modelos de eventos e presença de interface.
+- Checagem de sintaxe JS.
+- Layout estático em 1400, 960 e 390 pixels (sem estouro horizontal de cartões). O teste estático não confirma resposta do GPS ou APIs reais.
+
+O ZIP preserva o histórico original do projeto e os arquivos de suporte. Sem dados sensíveis de produção.

@@ -1,0 +1,25 @@
+RELATÓRIO DE TESTES — PACOTE RADAR CLIMÁTICO — 22/11/2026
+
+Testes automatizados (node --test testes/*.test.mjs): 10 executados, 10 aprovados.
+Verificações:
+- Coordenadas válidas e inválidas;
+- Busca de endereço sem exigência de setor registrado;
+- Processamento das janelas da previsão e critérios de chuva;
+- Interpretação de CAP, polígonos e classificações oficiais;
+- Consulta de destino com ausência de setor sem mensagem de 'ausência de risco';
+- Estado de conexão TiDB verificado, não inferido pelas credenciais;
+- API de atividade com identificação de origem;
+- Consulta manual resiliente a falha da previsão meteorológica.
+
+Teste de interface com Chromium (set_content, Leaflet e API simulada):
+- Mapa preserva centro durante busca e filtros;
+- Filtros dos setores refletem controles do mapa;
+- Seleção regional na página ENOS e mapas carregam;
+- Busca de endereço retorna marcador no mapa;
+- Consulta manual do local é renderizada;
+- Painel de destino exibe 6 indicadores, gráfico e orientação;
+- Não ocorreram erros JavaScript durante o cenário simulado após correção.
+
+Limite: sem acesso a instância real Vercel/TiDB e sem validação ao vivo
+nos fornecedores de previsões ou avisos. Testes de GPS, dispositivos físicos,
+redes e API de produção devem ser feitos no endereço Preview antes do merge.

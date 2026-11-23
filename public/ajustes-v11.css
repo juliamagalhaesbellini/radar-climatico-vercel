@@ -1,0 +1,46 @@
+/* V11 — painel GPS compreensível e seção nacional sem cartões espremidos. */
+#monitoramento .v11-location-summary{box-sizing:border-box;width:100%;border:1px solid #acd8ca;border-left:5px solid #08796b;background:linear-gradient(120deg,#f0fbf7,#fff);padding:17px 20px;border-radius:15px;margin:16px 0 17px;overflow-wrap:anywhere;box-shadow:0 2px 12px rgba(8,83,66,.045)}
+#monitoramento .v11-location-summary[data-mode="manual"]{background:linear-gradient(120deg,#eff7fd,#fff);border-left-color:#2470b5;border-color:#bcd8ed}
+#monitoramento .v11-location-summary[data-active="false"][data-mode="gps"]{background:linear-gradient(120deg,#f5f9f8,#fff);border-left-color:#6f938b}
+#monitoramento .v11-location-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 8px}
+#monitoramento .v11-location-heading{font-size:clamp(16px,2vw,19px);color:#10483d;line-height:1.35}
+#monitoramento .v11-location-badge{display:inline-block;border-radius:999px;background:#0b7566;color:white;font-size:10px;font-weight:800;letter-spacing:.07em;padding:6px 10px;white-space:nowrap}
+#monitoramento [data-mode="manual"] .v11-location-badge{background:#276ba5}
+#monitoramento [data-active="false"][data-mode="gps"] .v11-location-badge{background:#6b827a}
+#monitoramento .v11-location-description{font-size:14px;line-height:1.6;color:#19463e;margin:3px 0 7px}
+#monitoramento .v11-location-help{font-size:12px;line-height:1.55;color:#506963;margin:0}
+#monitoramento .monitor-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;min-width:0}
+#monitoramento .monitor-cards>div{box-sizing:border-box;min-width:0;max-width:100%;padding:16px!important;border-radius:13px;border:1px solid #c9dfd8;background:#fff;overflow-wrap:anywhere}
+#monitoramento .monitor-cards>div:nth-child(1){background:#f0f9f5}
+#monitoramento .monitor-cards>div:nth-child(2){background:#f5f9fc}
+#monitoramento .monitor-cards>div:nth-child(3){background:#f9f8ef}
+#monitoramento .monitor-cards>div:nth-child(4){background:#f7f9f8}
+#monitoramento .monitor-cards span,#monitoramento .monitor-cards small{display:block;font-size:12px;line-height:1.5;color:#516e67;margin-bottom:8px}
+#monitoramento .monitor-cards strong{display:block;font-size:clamp(13px,1.6vw,16px);line-height:1.48;color:#063e34;white-space:normal;overflow-wrap:anywhere}
+#monitoramento .weather-hours{display:flex;flex-wrap:nowrap;gap:10px;overflow-x:auto;scrollbar-width:thin;padding:8px 0 14px}
+#monitoramento .hour-card{min-width:145px;max-width:195px;flex:0 0 auto;border:1px solid #cbded8;border-radius:12px;background:white;box-shadow:0 1px 5px rgba(13,66,53,.04);padding:13px;line-height:1.5}
+#monitoramento .hour-card b{display:block;font-size:14px;color:#035b50;margin-bottom:5px}
+#monitoramento .hour-card span{display:block;margin:4px 0;font-size:12px;color:#36554f}
+#monitoramento .hour-card span:nth-last-child(2){font-weight:700;color:#1d655b}
+#monitoramento .location-mode-buttons>button{min-width:0;white-space:normal;line-height:1.4}
+/* One full-width topic per row, with cards arranged in roomy columns. */
+#atividade .activity-columns{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:22px!important;min-width:0}
+#atividade .activity-columns>article{box-sizing:border-box;grid-column:auto!important;width:100%;max-width:100%;min-width:0;padding:19px 21px;background:#f8fbfa;border:1px solid #d1e3dd;border-radius:17px;overflow:visible!important}
+#atividade .activity-columns>article>h3{font-size:clamp(19px,2.2vw,23px);margin:0 0 10px;line-height:1.35}
+#atividade .activity-columns>article>p{max-width:78ch;line-height:1.65}
+#atividade .activity-columns>article>div{max-width:100%;max-height:none!important;overflow:visible!important;padding:0!important;min-width:0}
+#atividade #v7-state-weather-results,#atividade #v7-nasa-results,#atividade #activity-weather,#atividade #activity-events,#atividade #activity-alerts{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr))!important;gap:14px!important;align-items:stretch;max-width:100%;min-width:0}
+#atividade #v7-nasa-results>.v7-nasa-grid{display:contents}
+#atividade :is(.v7-capital-card,.v7-nasa-event,.v8-nasa-event,.activity-card){box-sizing:border-box;margin:0!important;min-width:0;max-width:100%;height:auto!important;min-height:140px;display:flex;flex-direction:column;gap:7px;padding:17px!important;border-radius:13px;border:1px solid #c5dcd5;background:#fff;overflow-wrap:anywhere;word-break:normal;white-space:normal;box-shadow:0 1px 5px rgba(17,72,58,.035)}
+#atividade :is(.v7-capital-card,.v7-nasa-event,.v8-nasa-event,.activity-card)>:is(a,button){margin-top:auto;align-self:flex-start;max-width:100%}
+#atividade :is(.v7-capital-card,.v7-nasa-event,.v8-nasa-event,.activity-card) *{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+#atividade .activity-card b{font-size:15px;line-height:1.4;color:#0c554a}
+#atividade .activity-card p{font-size:13px;line-height:1.6;margin:2px 0}
+#atividade .activity-card small{font-size:12px;line-height:1.5;color:#526b63;opacity:1}
+#atividade .v7-national-weather,#atividade .v7-nasa-panel{padding:18px;background:#f4f9f7;border-color:#cbded8}
+#atividade .v7-capital-card strong{font-size:23px}
+#atividade .v8-nasa-controls{margin-bottom:15px}
+#atividade .v8-nasa-count{margin:8px 0 15px;font-size:13px}
+#atividade .activity-columns .secondary-btn{max-width:100%;white-space:normal}
+@media(max-width:900px){#monitoramento .monitor-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:550px){#monitoramento .monitor-cards{grid-template-columns:minmax(0,1fr)}#monitoramento .v11-location-summary{padding:14px 15px}#atividade .activity-columns>article{padding:15px 13px}#atividade #v7-state-weather-results,#atividade #v7-nasa-results,#atividade #activity-weather,#atividade #activity-events,#atividade #activity-alerts{grid-template-columns:minmax(0,1fr)!important}}

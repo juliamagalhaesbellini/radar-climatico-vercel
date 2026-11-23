@@ -1,0 +1,38 @@
+/* Radar Climático V10: mapa em área íntegra, legenda separada e conteúdo legível. */
+#explorar .map-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(245px,275px);gap:18px;align-items:start;min-width:0}
+#explorar .map-primary{display:flex;flex-direction:column;gap:12px;min-width:0;max-width:100%}
+#explorar #map-wrap{box-sizing:border-box;width:100%;height:540px!important;min-height:540px!important;overflow:hidden;position:relative;isolation:isolate}
+#explorar #map{box-sizing:border-box;width:100%!important;height:540px!important;min-height:540px!important;position:relative;display:block;overflow:hidden}
+#explorar #map .leaflet-container{width:100%;height:100%}
+#explorar #map-wrap:fullscreen{height:100vh!important;min-height:100vh!important}
+#explorar #map-wrap:fullscreen #map{height:100vh!important;min-height:100vh!important}
+#explorar #map-legend-unified{box-sizing:border-box;position:static!important;top:auto!important;left:auto!important;right:auto!important;bottom:auto!important;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 14px!important;overflow:visible!important;overflow-x:visible!important;max-height:none!important;min-height:0!important;width:100%!important;min-width:0!important;max-width:100%!important;padding:16px!important;border-radius:14px!important;background:#fff!important;color:#21473f!important;border:1px solid #c9dfd8!important;box-shadow:0 2px 15px rgba(14,60,48,.07)}
+#explorar #map-legend-unified>b,#explorar #map-legend-unified>.v6-legend-title{grid-column:1/-1;line-height:1.4;color:#153e34;font-size:14px!important;max-width:100%;overflow-wrap:anywhere}
+#explorar #map-legend-unified>span{box-sizing:border-box;display:grid!important;grid-template-columns:12px minmax(0,1fr) auto!important;gap:6px!important;align-items:center;min-width:0;width:100%!important;font-size:12px!important;line-height:1.5;white-space:normal!important;color:#245046!important;padding:4px 6px;background:#f5faf8;border-radius:7px}
+#explorar #map-legend-unified>span strong{font-size:13px!important;font-variant-numeric:tabular-nums;white-space:nowrap;min-width:0!important;text-align:right}
+#explorar #map-legend-unified .v7-sector-explain,#explorar #map-legend-unified>small{grid-column:1/-1;font-size:11px!important;color:#48655e!important;display:block!important;margin:0;line-height:1.5}
+#explorar #map-legend-unified .v6-reset-map{grid-column:1/-1;justify-self:start;max-width:260px;width:auto;white-space:normal}
+#explorar .map-hint{bottom:17px!important;left:50%;max-width:calc(100% - 36px);white-space:normal;overflow-wrap:anywhere;text-align:center}
+#explorar .insights{box-sizing:border-box;min-width:0;max-width:100%;overflow:hidden}
+#explorar .insights *{overflow-wrap:break-word}
+#explorar .map-insight-content{min-width:0}
+#explorar .map-insight-content .bar-head span{overflow-wrap:anywhere}
+/* Stop nested scrolling and card clipping in the NASA and weather dashboard. */
+#atividade .activity-columns{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:18px;min-width:0}
+#atividade .activity-columns>article{min-width:0;max-width:100%;overflow:hidden}
+#atividade .activity-columns>article:last-child{grid-column:1/-1}
+#atividade .activity-columns>article>div{box-sizing:border-box;max-width:100%;max-height:none!important;overflow:visible!important;padding-right:0!important}
+#atividade .activity-columns>article .v7-national-weather,#atividade .activity-columns>article .v7-nasa-panel{min-width:0;max-width:100%;height:auto;overflow:visible;box-sizing:border-box}
+#atividade #v7-state-weather-results,#atividade #v7-nasa-results{min-width:0;grid-template-columns:repeat(auto-fill,minmax(min(100%,185px),1fr))}
+#atividade .v7-capital-card,#atividade .v7-nasa-event,#atividade .v8-nasa-event,#atividade .activity-card{max-width:100%;min-width:0;box-sizing:border-box;overflow-wrap:anywhere;word-break:normal;white-space:normal}
+#atividade .v7-capital-card *,#atividade .v7-nasa-event *,#atividade .v8-nasa-event *,#atividade .activity-card *{max-width:100%;overflow-wrap:anywhere}
+#atividade .activity-columns a{overflow-wrap:anywhere;text-decoration-thickness:1px;text-underline-offset:3px}
+/* Source cards always lead to a styled explanatory record. */
+#fontes .source-card{display:flex;flex-direction:column;min-width:0;gap:6px}
+#fontes .source-card p{overflow-wrap:anywhere}
+#fontes .source-card .source-status{margin-top:auto}
+#fontes .v10-source-cue{display:inline-block;margin-top:10px;padding:10px 12px;border-radius:9px;background:#e9f6f1;color:#06594a;font-size:12px;font-weight:750;line-height:1.45}
+#fontes .source-card:focus-visible{outline:3px solid #2b9a85;outline-offset:3px}
+@media(max-width:1140px){#explorar .map-layout{grid-template-columns:minmax(0,1fr)}#explorar .insights{width:100%}#explorar .map-primary{width:100%}}
+@media(max-width:900px){#atividade .activity-columns{grid-template-columns:minmax(0,1fr)!important}#atividade .activity-columns>article:last-child{grid-column:auto}#explorar #map-wrap,#explorar #map{height:440px!important;min-height:440px!important}}
+@media(max-width:650px){#explorar #map-legend-unified{grid-template-columns:minmax(0,1fr);padding:13px!important}#explorar #map-legend-unified>span{grid-column:1/-1}#explorar #map-legend-unified .v6-reset-map{max-width:100%}#atividade #v7-state-weather-results,#atividade #v7-nasa-results{grid-template-columns:minmax(0,1fr)}#explorar #map-wrap,#explorar #map{height:390px!important;min-height:390px!important}}

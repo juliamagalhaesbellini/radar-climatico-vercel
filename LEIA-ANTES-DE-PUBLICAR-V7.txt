@@ -1,0 +1,72 @@
+RADAR CLIMÁTICO V7 — PACOTE CONSOLIDADO PARA TESTES
+Data: 22/11/2026
+
+IMPORTANTE: Esta versão NÃO foi publicada na sua Vercel por este pacote.
+Trabalhar exclusivamente na branch teste-radar-2026. Não alterar main até validar.
+Não é necessário executar SQL no TiDB. Nenhuma credencial está neste ZIP.
+
+CORREÇÕES IMPLEMENTADAS
+1. Avisos meteorológicos: a consulta ao INMET ganhou rota independente (/api/avisos),
+   separada da previsão, para reduzir bloqueios por demora. O INMET só aparece
+   como verificado quando a fonte responde. Não se cria aviso fictício.
+2. NASA/EONET: consulta para eventos abertos e encerrados nos últimos 365 dias,
+   com recorte geográfico Brasil e entorno (bbox correto conforme documentação NASA).
+   400 registros históricos do projeto foram preservados em arquivo local separado,
+   incluindo incêndios florestais. Registros históricos não são avisos vigentes.
+3. Clima nacional: painel de referência para as 27 capitais (27 unidades federativas);
+   os valores de cada capital não representam o estado inteiro.
+4. Mapas: apenas uma busca de cidade/bairro/endereço fica visível na seção do mapa.
+   Filtros por UF, grau e processo continuam disponíveis. Redefinição de filtros
+   identificada com mais clareza.
+5. GPS: evita tratar deslocamentos menores que a margem de erro do aparelho
+   como uma mudança de localização e reduz consultas repetidas. A fonte do GPS
+   é o navegador/sistema do dispositivo; um PC pode usar localização por rede.
+6. Legenda/processos: esclarece que os números são setores cadastrados por
+   tipo, não contagens de ocorrências de desastres.
+7. El Niño: escala de cores DIDÁTICA com explicação (NÃO é mapa de temperatura
+   medida atualmente). Mapa geográfico permanece disponível em seção expansível;
+   links oficiais da NOAA permitem conferir mapas reais e boletins datados.
+8. Banco: mostra os totais da cópia de referência, identificados pela data.
+   39.403 áreas foram conferidas manualmente no TiDB em 22/11/2026.
+   Ao verificar conexão real em Preview, a API pode atualizar os totais ao vivo.
+   A antiga seção técnica de seleção de categorias foi ocultada.
+9. API: /api/status não espera mais a consulta à NASA para responder.
+   /api/diagnostico verifica o ambiente sem revelar senhas.
+
+TESTAR PREVIEW DA VERCEL
+A) GitHub Desktop: branch teste-radar-2026; copiar somente o conteúdo da pasta
+   radar-climatico-vercel deste ZIP para a raiz do repositório; substituir.
+B) Commit: Radar Climático V7 — Restauro das fontes e simplificação do mapa.
+C) Push origin. Vercel > Deployments > novo Preview > Ready > Visit.
+D) Pressionar Ctrl+F5 ou abrir janela anônima.
+E) Testar um bairro e uma cidade no MAPA; confirmar que há só um campo de busca
+   geográfica e que o botão de redefinir filtros limpa os menus.
+F) Testar GPS no celular e no computador: no PC, o erro pode ser de dezenas
+   ou centenas de metros. Tentar a consulta manual e verificar os avisos.
+G) Na aba Clima e ocorrências, selecionar diferentes UFs. Confirmar que os
+   cartões mostram explicitamente que a referência é a capital do estado.
+H) Conferir no painel NASA o histórico com datas e a consulta atual independente.
+I) Na Base de dados, conferir os números, a origem e a data.
+J) Testar /api/diagnostico e /api/status do DOMÍNIO PREVIEW (não do Production).
+
+Atenção: variáveis de ambiente da Vercel podem estar disponíveis apenas para
+Production. No projeto Vercel, Settings > Environment Variables, verificar se
+TIDB_HOST, TIDB_PORT, TIDB_USER, TIDB_PASSWORD e TIDB_DATABASE também estão
+configuradas para PREVIEW. Não copiar/colar senha no ChatGPT e não enviar capturas
+que revelem valores. Após alterar escopo de variáveis, executar novo deploy da
+branch de testes. Se o TiDB não estiver acessível de Preview, os números da
+cópia permanecem identificados como históricos.
+
+FONTE DE ALERTAS
+O serviço público do INMET pode oscilar ou bloquear temporariamente requisições.
+A V7 reduz o acoplamento das consultas, mas NÃO pode garantir acesso ao servidor
+externo. Se /api/avisos retornar unavailable, consulte:
+https://avisos.inmet.gov.br/
+A ausência de setor/aviso verificado NÃO é garantia de segurança.
+
+RESULTADO DAS VERIFICAÇÕES LOCAIS
+18 testes automatizados aprovados; checagem sintática de JavaScript aprovada.
+A execução visual no navegador automatizado ficou bloqueada pelo ambiente.
+Não foi possível verificar acesso real à API na Vercel, credenciais Preview,
+GPS do usuário ou disponibilidade do INMET/NASA/Open-Meteo em produção.
+É necessário validar Preview antes de promover à branch main.

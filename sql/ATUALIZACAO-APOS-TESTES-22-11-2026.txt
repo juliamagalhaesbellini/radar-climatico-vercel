@@ -1,0 +1,47 @@
+RADAR CLIMÁTICO — AJUSTES SOLICITADOS APÓS TESTAR O PREVIEW
+22 de novembro de 2026 — revisão 2
+
+O que foi modificado a partir dos sete prints:
+1. 'Pessoas registradas' virou 'Pessoas expostas ao risco (cadastradas)'.
+   'Edificações registradas' virou 'Edificações em área de risco (cadastradas)'.
+   IMPORTANTE: pessoas mapeadas não são necessariamente vítimas ou atingidas por desastre.
+2. 'Condição atual modelada' virou 'Temperatura agora (estimativa)'.
+   Temperaturas máxima e mínima incluem a estimativa atual quando disponível, além dos valores futuros na janela escolhida.
+   Fonte Open-Meteo: modelo meteorológico, não termômetro físico no endereço.
+3. Menu 'El Niño e sua região' ganhou ícone como os demais itens.
+   A página traz um quadro com o boletim NOAA de 12/11/2026 (El Niño ativo).
+   A data é explícita para que o quadro não seja confundido com monitoramento automático da fase ENOS.
+4. Consulta manual de alertas usa a rota de clima e avisos por coordenadas,
+   independentemente de haver setor de risco cadastrado naquele ponto.
+   Apresenta temperatura, máxima/mínima, chance de chuva e status dos avisos, com data e limitações.
+   Notificações automáticas continuam dependendo de permissão, GPS e aba aberta.
+5. Na página El Niño, ao selecionar estado, tenta mostrar dados com data para um ponto de referência;
+   ao buscar uma cidade, mostra previsão do ponto selecionado, extremos nas próximas 24h,
+   chuva acumulada prevista e avisos INMET aplicáveis, se disponíveis.
+6. Os marcadores dos mapas passam a usar ícone integrado (CSS/HTML), sem arquivos de imagens externos.
+   O mapa do Pacífico e o do Brasil na seção El Niño usam marcadores circulares.
+7. Removida referência antiga a manter PowerShell aberto em site hospedado.
+8. Corrigido HTML inválido no painel de resultado do El Niño.
+
+Testes executados:
+- 'node --check' para os scripts alterados: sem erro sintático.
+- 'npm test': 10 testes automatizados aprovados.
+- Verificação de presença de componentes do El Niño e estrutura do HTML: concluída.
+- NÃO foram realizados testes reais deste pacote na Vercel, GPS do aparelho ou serviços externos.
+
+Como atualizar SEM alterar a produção:
+1. No GitHub Desktop, confirmar 'Current branch: teste-radar-2026'.
+2. Guardar backup/ZIP do Preview anterior.
+3. Descompactar este ZIP; copiar o CONTEÚDO de radar-climatico-vercel para
+   a pasta do repositório que o GitHub Desktop abre com 'Show in Explorer'.
+4. Escolher substituir arquivos no destino. Não excluir a pasta oculta .git.
+5. Fazer commit: 'Correções de clareza, El Niño e localização'.
+6. Clicar em 'Push origin'.
+7. Na Vercel, abrir 'Deployments', esperar a publicação Preview da branch teste-radar-2026.
+8. Testar os sete casos reportados, inclusive cidade com e sem setor cadastrado.
+9. NÃO clicar em 'Promote to Production' nem mesclar a branch na main antes de validar.
+
+BANCO TIDB: nenhuma alteração de schema e nenhum SQL necessário para esses ajustes.
+
+OBSERVAÇÃO: se a previsão estiver indisponível na API externa, o sistema informa
+que não pode confirmar condições; isso NÃO significa ausência de risco.

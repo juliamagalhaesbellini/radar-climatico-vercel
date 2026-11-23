@@ -1,0 +1,39 @@
+/* Correções V7: uma pesquisa por mapa; registros compreensíveis e persistentes. */
+#explorar .filterbar > .search-field,#explorar .v6-single-search-hint{display:none!important}
+#explorar .filterbar{justify-content:flex-start;gap:12px}
+#map-legend-unified{display:flex!important;flex-direction:column!important;gap:8px!important;min-width:250px!important;max-width:min(340px,calc(100vw - 50px))!important}
+#map-legend-unified>b,#map-legend-unified>.v6-legend-title{font-size:13px;line-height:1.4;white-space:normal}
+#map-legend-unified>span{display:grid!important;grid-template-columns:12px minmax(130px,1fr) auto;gap:8px;align-items:center;width:100%;white-space:normal}
+#map-legend-unified>span>strong{text-align:right;font-variant-numeric:tabular-nums}
+#map-legend-unified .v7-sector-explain{font-size:11px;line-height:1.45;margin:5px 0;color:#365b57}
+#reset{font-weight:650;text-decoration:underline;text-underline-offset:4px}
+#process-bars .bar-head{display:flex!important;justify-content:space-between;gap:10px;align-items:center}
+#process-bars .bar-head span{min-width:0;white-space:normal!important;overflow:visible!important;color:#113d39!important;font-weight:650!important}
+#process-bars .bar-head b{white-space:nowrap;margin-left:auto}
+#diagrama .entity-grid,#diagrama .entity-view{display:none!important}
+.v7-db-summary,.v7-national-weather,.v7-nasa-panel{margin-top:16px;padding:16px;border-radius:14px;border:1px solid #cbdedb;background:#f7faf9}
+.v7-db-summary h3,.v7-national-weather h4,.v7-nasa-panel h4{margin:0 0 7px;font-size:18px}
+.v7-db-summary p,.v7-national-weather p,.v7-nasa-panel p{font-size:13px;line-height:1.5}
+.v7-db-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px;margin:15px 0}
+.v7-db-card,.v7-capital-card,.v7-nasa-event{display:flex;flex-direction:column;gap:6px;border:1px solid #c7dedb;border-radius:12px;background:#fff;padding:13px;min-width:0}
+.v7-db-card span,.v7-capital-card span,.v7-nasa-event span{font-size:12px;color:#365b57}
+.v7-db-card strong{font-size:24px;font-variant-numeric:tabular-nums;color:#0c5149}
+.v7-db-card small,.v7-capital-card small,.v7-nasa-event small{font-size:11px;color:#56736e}
+#v7-weather-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:12px 0}
+#v7-uf{min-width:220px;padding:10px;border-radius:9px;background:#fff;border:1px solid #aacac4}
+#v7-state-weather-results{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin-top:10px}
+.v7-capital-card strong{font-size:19px;color:#00594d}
+.v7-nasa-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+.v7-nasa-event a{font-size:12px;color:#075a50;text-decoration:underline}
+.v7-enso-diagram{padding:16px;border-radius:14px;background:#f3f7f9;border:1px solid #abcbd2;margin:12px 0}
+.v7-enso-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;font-size:14px}
+.v7-enso-head span{font-size:11px;color:#546976}
+.v7-enso-stripes{min-height:170px;background:linear-gradient(100deg,#2168af 0%,#81b9d7 27%,#f5f5ed 48%,#f6b180 68%,#c83d2f 100%);border-radius:12px;margin:12px 0;display:flex;align-items:end;justify-content:space-between;padding:12px;gap:8px}
+.v7-enso-stripes span,.v7-enso-stripes strong{background:#fffffff0;padding:8px;border-radius:7px;font-size:11px;max-width:33%;color:#163e3c}
+.v7-enso-stripes strong{text-align:center;font-weight:750}
+.v7-enso-scale{display:flex;justify-content:space-between;gap:12px;font-size:12px;font-weight:700}
+.v7-enso-diagram>p{font-size:12px;margin:11px 0 0}
+.v7-enso-locator{border:1px solid #bdd9d3;border-radius:10px;margin:10px 0 14px;padding:12px}
+.v7-enso-locator>summary{font-size:13px;font-weight:700;cursor:pointer}
+.v7-enso-locator #enso-pacific-map{height:340px;min-height:340px;margin-top:12px}
+@media(max-width:700px){.v7-db-cards{grid-template-columns:repeat(2,minmax(0,1fr))}.v7-enso-stripes{min-height:120px}.v7-enso-stripes span,.v7-enso-stripes strong{font-size:9px;padding:4px}.v7-enso-scale{font-size:10px}}

@@ -1,0 +1,43 @@
+RADAR CLIMÁTICO — V8 (22/11/2026)
+Versão de testes: mantenha a branch teste-radar-2026 e não altere a main.
+
+O QUE FOI CORRIGIDO OU AMPLIADO
+1. INMET: consulta de avisos ativos com tolerância maior para respostas da fonte, segunda tentativa curta, deduplicação de registros de hoje/futuro e validação por área geográfica e vigência quando a API responde. Se a API falha, não declara zero alertas. Link oficial sempre acessível na interface: https://avisos.inmet.gov.br/.
+2. NOAA/EL NIÑO: mapa REAL de anomalias de temperatura superficial do Pacífico (imagem oficial da NOAA, com mês/ano dentro da imagem). Substitui o mapa geográfico vazio. Se a imagem não carregar, aparece escala ilustrativa devidamente identificada. Não existe 'olho' ou rota de furacão no El Niño.
+3. NASA EONET: histórico de 400 registros recuperado da cópia enviada, com filtros por estado/tipo, paginação e ficha detalhada interna (/fonte.html) antes de abrir a informação original da NASA. As datas originais são preservadas. A consulta ao vivo permanece separada e depende de disponibilidade externa.
+4. TiDB/Preview: página /diagnostico.html. Verifica se a API responde, se as variáveis TiDB estão presentes no ambiente Preview, se a conexão foi confirmada, e se INMET/NASA responderam. Não mostra credenciais.
+5. Correção de timeout: o navegador estava desistindo antes de a função terminar a consulta de avisos do INMET. V8 aumenta a tolerância ao consultar a API do próprio projeto, mantendo aviso de indisponibilidade quando necessário.
+6. Cache do aplicativo atualizado para V8.
+
+IMPORTANTE: O QUE DEPENDE DE VERIFICAÇÃO REAL NA VERCEL
+- Abertura de https://avisos.inmet.gov.br/ confirma o portal WEB oficial, não a disponibilidade da API automatizada apiprevmet3.inmet.gov.br para o servidor Vercel.
+- A tela Preview pode NÃO ter as mesmas variáveis de ambiente do ambiente Production. Sem TIDB_HOST, TIDB_USER e TIDB_PASSWORD em Preview, não há consulta atual ao banco. A cópia publicada mostra registros HISTÓRICOS identificados por data. Não alterar o SQL.
+- A imagem NOAA é carregada do site da NOAA (requer conexão e disponibilidade do serviço).
+- NASA EONET é um CATÁLOGO de eventos ambientais, não um serviço de aviso da Defesa Civil.
+- Os testes automatizados não substituem teste real de GPS, API e navegador.
+
+PUBLICAR EM TESTES
+1. Extraia a V8.
+2. Abra GitHub Desktop e selecione teste-radar-2026.
+3. Cole o CONTEÚDO do diretório radar-climatico-vercel extraído na pasta do seu repositório Git (sem apagar .git nem copiar .env ou segredos).
+4. Commit: Radar Climático V8 - INMET NASA El Niño e diagnóstico. Clique Push origin.
+5. Abra Vercel > Deployments > Preview da nova versão. Não use Promote to Production.
+6. Abra o endereço Preview seguido de /diagnostico.html.
+7. Se API responder, mas variáveis TiDB estiverem ausentes, na Vercel abra Project Settings > Environment Variables e habilite as variáveis necessárias para Preview também. NÃO compartilhe os valores nem cole suas senhas no chat. Ajustes de variáveis exigem um novo deploy de Preview.
+8. Se API não responder, verifique Logs > Functions / Runtime da publicação Preview. Não publique a main enquanto houver falhas de API.
+9. Verifique consulta de uma cidade, avisos oficiais, mapa NOAA e uma ficha de evento NASA. Se a API INMET continuar inacessível, use o botão para o portal oficial e considere o alerta local como 'não verificado'.
+
+ARQUIVOS MODIFICADOS OU ADICIONADOS
+- api/index.mjs
+- destino.mjs
+- public/resiliencia.js
+- public/ajustes-v7.js (desativado antigo render NASA redundante)
+- public/ajustes-v8.js / ajustes-v8.css (novos)
+- public/diagnostico.html (novo)
+- public/fonte.js
+- public/index.html
+- public/sw.js
+- testes/v8.test.mjs
+- testes/v7.test.mjs (atualiza asserções da versão)
+
+TESTES: npm test. 23 testes automatizados aprovados na preparação do pacote. A validação do navegador foi bloqueada pelo ambiente automatizado; testar no Preview da Vercel.

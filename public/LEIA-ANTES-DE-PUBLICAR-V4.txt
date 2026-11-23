@@ -1,0 +1,32 @@
+RADAR CLIMÁTICO — V4 — PREVIEW / TESTES
+
+ALTERAÇÕES
+- Escolha explícita: GPS automático ou endereço/cidade manual.
+- Modo ativo informado por texto e estilo; troca para manual desativa monitoramento GPS.
+- Solicitação de GPS com precisão aproximada; opção de nova tentativa em caso de erro.
+- Resultado da consulta em cartões de temperatura, máxima, mínima e chance de chuva.
+- Avisos INMET com datas de validade, data da consulta e origem.
+- Consulta manual não ativa notificações automáticas.
+- A ausência de setor ou de previsão NÃO significa ausência de risco.
+- Resultado da consulta visível tanto no modo GPS quanto no manual.
+
+IMPLANTAÇÃO
+1. Faça backup do código atual e mantenha a branch main intacta.
+2. Extraia este ZIP e copie os arquivos da pasta radar-climatico-vercel para o clone LOCAL na branch teste-radar-2026.
+3. Confira Changes no GitHub Desktop, faça Commit e Push origin nessa branch.
+4. Na Vercel, abra Deployments e teste o Preview V4. NÃO promova à produção sem validar.
+
+TESTES MANUAIS NECESSÁRIOS
+- Abrir Alertas por localização: modo manual selecionado e painel GPS recolhido.
+- Buscar Nova Friburgo, RJ; escolher uma correspondência; conferir cartões e alertas.
+- Selecionar Usar minha localização (GPS), clicar Ativar monitoramento e permitir Localização no navegador.
+- No Windows: Configurações > Privacidade e segurança > Localização, verificar localização habilitada.
+- Se GPS falhar, clicar Tentar localizar com precisão aproximada.
+- Voltar ao modo manual: verificar se GPS é desativado.
+- Verificar no celular, com navegador HTTPS, permissões de localização e notificações.
+
+LIMITAÇÕES
+- A API da Vercel, a fonte Open-Meteo e INMET precisam estar acessíveis no Preview.
+- A precisão do GPS depende do dispositivo, navegador, permissões e serviços do sistema operacional.
+- Os testes automatizados existentes verificam a API e regras principais; não substituem testes de GPS real.
+- Nenhuma alteração SQL é necessária para esta V4.
