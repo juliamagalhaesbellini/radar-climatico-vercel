@@ -3,6 +3,20 @@
 const labels={AreaRisco:'Área de Risco',DadoClimatico:'Dado Climático',EventoClimatico:'Evento Climático',Vulnerabilidade:'Vulnerabilidade',Alerta:'Alerta',OrgaoResponsavel:'Órgão Responsável',AvaliacaoRisco:'Avaliação de Risco',FonteDados:'Fonte de Dados'};
 const formatTime=t=>t?new Date(t).toLocaleString('pt-BR'):'Sem consulta';const element=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};const tell=t=>window.RadarApp?.toast(t);
 async function api(url,data){return window.RadarSources.api(url,data);}
+// Os painéis GPS e manual têm resultados independentes.
+let gpsQueryNumber=0,manualQueryNumber=0;
+function updateGpsChance(hours,fetchedAt){
+ const card=$('gps-chance-card'),value=$('gps-chance-value'),info=$('gps-chance-info');
+ if(!card||!value||!info)return;
+ const now=Date.now(),end=now+24*3600000;
+ const probabilities=hours.filter(h=>Number.isFinite(h.time)&&h.time>=now&&h.time<end&&Number.isFinite(h.probability)&&h.probability>=0&&h.probability<=100).map(h=>h.probability);
+ card.hidden=false;
+ value.textContent=probabilities.length?Math.round(Math.max(...probabilities))+'%':'Não informada';
+ info.textContent=(probabilities.length?'Maior probabilidade horária nas próximas 24 horas. ':'Probabilidade não fornecida nesta consulta. ')+(fetchedAt?'Fonte: Open-Meteo · consultada em '+formatTime(fetchedAt):'Confira a data da última consulta.');
+}
+function gpsHourRows(m){const h=m?.weather?.data?.hourly;if(!Array.isArray(h?.time))return [];
+ return h.time.map((t,i)=>({time:Date.parse(/Z$/.test(t)?t:t+'Z'),probability:h.precipitation_probability?.[i]}));
+}
 $('notify-enable').onclick=async()=>{const service=window.RadarNotifications;if(!service){window.RadarAlertDelivery?.feedback('Recarregue a página para atualizar o componente de notificações.');return;}const result=await service.enable();$('notify-enable').textContent=service.permission()==='granted'?'Notificações permitidas':'Permitir notificações';window.RadarAlertDelivery?.feedback(result.message);tell(result.message);if(result.ok){window.RadarAlertDelivery?.resetRetry();poll();}};
 
 async function sendPosition(){
@@ -45,7 +59,10 @@ function acceptGps(pos){const newPoint={lat:pos.coords.latitude,lon:pos.coords.l
 $('monitor-start').onclick=()=>{if(!navigator.geolocation){tell('Seu navegador não disponibiliza localização.');return;}if(watching!==null)return;manualPreviewUntil=0;$('monitor-status').textContent='Aguardando sua permissão e uma posição do dispositivo…';watching=navigator.geolocation.watchPosition(pos=>{const moved=acceptGps(pos);if(!moved)return;const map=window.RadarApp?.map();if(map&&window.L){if(window.radarPositionLayer)map.removeLayer(window.radarPositionLayer);window.radarPositionLayer=L.circle([lastPosition.lat,lastPosition.lon],{radius:Math.min(lastPosition.accuracy,10000),color:'#287c65',weight:1,fillOpacity:.12}).addTo(map);}sendPosition();},e=>{if(watching!==null){navigator.geolocation.clearWatch(watching);watching=null;clearInterval(heartbeat);$('monitor-start').disabled=false;$('monitor-stop').disabled=true;}$('monitor-status').textContent=e.code===1?'Localização não autorizada. Habilite a permissão do navegador para usar alertas por localização.':'Não foi possível obter sua posição. Verifique a localização do Windows e as permissões do navegador.';},{enableHighAccuracy:false,maximumAge:120000,timeout:20000});heartbeat=setInterval(()=>navigator.geolocation.getCurrentPosition(pos=>{const changed=acceptGps(pos);if(changed||Date.now()-lastGpsSent>120000)sendPosition();},()=>{$('monitor-status').textContent='Não foi possível renovar a posição. Últimos dados mantidos, mas podem estar desatualizados.';},{enableHighAccuracy:false,maximumAge:120000,timeout:20000}),120000);$('monitor-start').disabled=true;$('monitor-stop').disabled=false;};
 $('monitor-stop').onclick=async()=>{if(watching!==null)navigator.geolocation.clearWatch(watching);watching=null;lastPosition=null;clearInterval(heartbeat);try{await api('/api/monitor/stop',{});}catch(e){}$('monitor-start').disabled=false;$('monitor-stop').disabled=true;$('monitor-status').textContent='Monitoramento desativado. Novas posições não serão enviadas.';$('position-status').textContent='Desativada';};
 $('monitor-check').onclick=async()=>{if(!lastPosition){tell('Ative o monitoramento e autorize a localização primeiro.');return;}await sendPosition();};
-function renderMonitor(m){$('monitor-status').textContent=m.status||'Sem consulta';$('weather-origin').textContent=m.weather?'Open-Meteo · estimativa meteorológica referente a '+formatTime(m.weather.data.current.time+'Z')+' · previsão consultada em '+formatTime(m.weather.fetchedAt):'A previsão será consultada após autorização do GPS ou escolha manual de um ponto.';$('inside-status').textContent=m.inside?.length?m.inside.map(a=>a.risk+' · '+a.city.nome).join(' / '):m.checkedAt?'GPS localizado; sem setor cadastrado contendo este ponto.':'Sem consulta';nearbySectorNote(lastPosition,m.inside);$('weather-time').textContent=formatTime(m.checkedAt);$('storm-status').textContent=m.error?'Consulta indisponível':m.weather?.storm?'Tempestade prevista':m.weather?'Sem código de tempestade previsto':'Sem consulta';$('weather-hours').replaceChildren();if(m.weather?.data?.hourly){const h=m.weather.data.hourly,now=Date.now();let shown=0;for(let i=0;i<h.time.length&&shown<6;i++){const timestamp=h.time[i]+'Z';if(Date.parse(timestamp)<now)continue;const n=element('div',undefined,'hour-card');n.append(element('b',new Date(timestamp).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})),element('span',[95,96,99].includes(h.weather_code[i])?'Tempestade':[0].includes(h.weather_code[i])?'Céu limpo':[1,2].includes(h.weather_code[i])?'Parcialmente nublado':[3].includes(h.weather_code[i])?'Encoberto':[45,48].includes(h.weather_code[i])?'Nevoeiro':[51,53,55,56,57].includes(h.weather_code[i])?'Garoa':[61,63,65,66,67,80,81,82].includes(h.weather_code[i])?'Chuva':'Código WMO '+h.weather_code[i]),element('span',(h.precipitation?.[i]??'—')+' mm previstos'),element('span',(h.precipitation_probability?.[i]??'—')+'% de chuva'));$('weather-hours').append(n);shown++;}}
+function renderMonitor(m){
+ if(m.weather){const alternative=$('monitor-gps-weather');if(alternative){alternative.hidden=true;alternative.replaceChildren();}}
+ updateGpsChance(gpsHourRows(m),m.weather?.fetchedAt||m.checkedAt);
+ $('monitor-status').textContent=m.status||'Sem consulta';$('weather-origin').textContent=m.weather?'Open-Meteo · estimativa meteorológica referente a '+formatTime(m.weather.data.current.time+'Z')+' · previsão consultada em '+formatTime(m.weather.fetchedAt):'A previsão será consultada após autorização do GPS ou escolha manual de um ponto.';$('inside-status').textContent=m.inside?.length?m.inside.map(a=>a.risk+' · '+a.city.nome).join(' / '):m.checkedAt?'GPS localizado; sem setor cadastrado contendo este ponto.':'Sem consulta';nearbySectorNote(lastPosition,m.inside);$('weather-time').textContent=formatTime(m.checkedAt);$('storm-status').textContent=m.error?'Consulta indisponível':m.weather?.storm?'Tempestade prevista':m.weather?'Sem código de tempestade previsto':'Sem consulta';$('weather-hours').replaceChildren();if(m.weather?.data?.hourly){const h=m.weather.data.hourly,now=Date.now();let shown=0;for(let i=0;i<h.time.length&&shown<6;i++){const timestamp=h.time[i]+'Z';if(Date.parse(timestamp)<now)continue;const n=element('div',undefined,'hour-card');n.append(element('b',new Date(timestamp).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})),element('span',[95,96,99].includes(h.weather_code[i])?'Tempestade':[0].includes(h.weather_code[i])?'Céu limpo':[1,2].includes(h.weather_code[i])?'Parcialmente nublado':[3].includes(h.weather_code[i])?'Encoberto':[45,48].includes(h.weather_code[i])?'Nevoeiro':[51,53,55,56,57].includes(h.weather_code[i])?'Garoa':[61,63,65,66,67,80,81,82].includes(h.weather_code[i])?'Chuva':'Código WMO '+h.weather_code[i]),element('span',(h.precipitation?.[i]??'—')+' mm previstos'),element('span',(h.precipitation_probability?.[i]??'—')+'% de chuva'));$('weather-hours').append(n);shown++;}}
  $('local-alerts').replaceChildren();const fresh=[];for(const a of (m.alerts||[]).slice().reverse()){const box=element('div',undefined,'local-alert');box.append(element('b','Alerta do aplicativo · '+formatTime(a.data_hora_emissao)),element('p',a.mensagem));$('local-alerts').append(box);const age=Date.now()-Date.parse(a.data_hora_emissao);if(a.tipo_alerta==='RISCO_LOCAL_E_TEMPESTADE_PREVISTA'&&Number.isFinite(age)&&age>=-5000&&age<10*60000&&!m.error&&m.active&&m.weather?.storm)fresh.push(a);}
  if(fresh.length)window.RadarAlertDelivery?.deliver(fresh);}
 
@@ -55,14 +72,22 @@ async function renderActivity(refresh=false){try{const x=await api('/api/ativida
 async function poll(){try{const x=await api('/api/status');if(window.RadarLocationMode==='gps' && x.monitor?.active && x.monitor?.checkedAt && x.monitor?.weather && (!lastPosition || x.monitor?.position?.accuracy!=null))renderMonitor(x.monitor);$('storage-mode').textContent=x.persistencia.modo+' · '+x.persistencia.mensagem;$('refresh-status').textContent=x.fontes.state+'. Última consulta: '+formatTime(x.fontes.checkedAt)+'. Próxima: '+formatTime(x.fontes.nextCheckAt)+'.';for(const [key,label] of Object.entries(labels)){let b=document.querySelector('.entity-button[data-type="'+key+'"]');if(!b){b=element('button',undefined,'entity-button');b.dataset.type=key;b.append(element('span',label),element('b'));b.onclick=()=>openEntity(key);$('entity-grid').append(b);}b.querySelector('b').textContent=(Number.isFinite(x.totais?.[key])?x.totais[key].toLocaleString('pt-BR'):'—');}
  if(sourceVersion&&sourceVersion!==x.fontes.version&&window.RadarApp)await window.RadarApp.reload();sourceVersion=x.fontes.version;await renderActivity();if(entity)await openEntity(entity,modelOffset);}catch(e){$('storage-mode').textContent='Banco/API temporariamente indisponível. Dados já publicados permanecem acessíveis, mas não devem ser tratados como atuais.';$('refresh-status').textContent='Não foi possível verificar atualização agora.';}}
 window.RadarMonitor={consultPoint:async (r,opts={})=>{
- const host=$('monitor-manual-weather')||(()=>{const e=element('div',undefined,'monitor-manual-weather');e.id='monitor-manual-weather';$('monitor-query-result').append(e);return e;})();
+ const gpsLookup=opts.fromGps===true;
+ // Uma consulta iniciada pelo mapa é manual, mesmo se o usuário estava no GPS.
+ if(!gpsLookup&&window.RadarLocationMode==='gps')window.RadarLocationSetMode?.('manual');
+ const id=gpsLookup?'monitor-gps-weather':'monitor-manual-weather';
+ const target=gpsLookup?$('gps-results'):$('monitor-query-result');
+ const host=$(id)||(()=>{const e=element('div',undefined,'monitor-manual-weather');e.id=id;target.append(e);return e;})();
+ const request= gpsLookup?++gpsQueryNumber:++manualQueryNumber;
+ host.hidden=false;
  host.replaceChildren(element('p','Consultando a previsão e os avisos oficiais…'));
- const gpsLookup=opts.fromGps===true||window.RadarLocationMode==='gps';
+ const isLatest=()=>request===(gpsLookup?gpsQueryNumber:manualQueryNumber);
  const field=(label,value)=>{const e=element('div',undefined,'manual-metric');e.append(element('small',label),element('strong',value));return e;};
  const nfmt=(v,suffix='')=>Number.isFinite(v)?v.toLocaleString('pt-BR',{maximumFractionDigits:1})+suffix:'Não disponível';
  try{
    const x=await api('/api/destino/consultar',{lat:Number(r.lat),lon:Number(r.lon)});
    await window.RadarWeatherFallback?.(x,{lat:Number(r.lat),lon:Number(r.lon)});
+   if(!isLatest())return;
    host.replaceChildren();
    host.append(element('h3','Condições em '+(r.name||'o local escolhido')));
    host.append(element('p',(gpsLookup?'Consulta por coordenadas do GPS':'Consulta por endereço digitado')+' · consultada em '+formatTime(x.consultedAt)+'.','manual-result-note'));
@@ -92,14 +117,24 @@ window.RadarMonitor={consultPoint:async (r,opts={})=>{
    }else host.append(element('p','Avisos oficiais indisponíveis nesta consulta. Confira o INMET.','manual-warning'));
    host.append(element('p',x.sectors?.length?'O ponto está dentro de '+x.sectors.length+' setor(es) de risco mapeado(s).':'Não há setor cadastrado exatamente nesse ponto. Isso não significa ausência de risco.','manual-coverage'));
    host.append(element('p',gpsLookup?'Coordenadas obtidas do dispositivo. Esta consulta isolada não garante monitoramento contínuo; verifique se o monitoramento GPS está ativo.':'Busca manual: não utiliza GPS nem ativa notificações automáticas.','manual-result-note'));
-   manualPreviewUntil=Date.now()+15*60000;
-   $('monitor-status').textContent='Consulta concluída para '+(r.name||'o ponto selecionado')+'.';
-   $('inside-status').textContent=x.sectors?.length?x.sectors.length+' setor(es) contendo este ponto':'Local localizado, sem setor contendo exatamente este ponto';nearbySectorNote({lat:Number(r.lat),lon:Number(r.lon)},x.sectors,gpsLookup?'gps':'manual');
-   $('storm-status').textContent=weather.available?'Previsão consultada':'Previsão indisponível';
-   $('weather-time').textContent=formatTime(x.consultedAt);
-   $('weather-origin').textContent=weather.available?'Fonte: Open-Meteo. Consulte os valores e avisos no painel acima.':'Previsão indisponível; não indica ausência de risco.';
+   if(gpsLookup){
+     // Apenas o GPS modifica os cartões de monitoramento e a referência do setor mais próximo.
+     $('monitor-status').textContent='Consulta GPS concluída em '+formatTime(x.consultedAt)+'.';
+     $('inside-status').textContent=x.sectors?.length?x.sectors.length+' setor(es) contendo este ponto':'GPS localizado; sem setor cadastrado contendo este ponto';
+     nearbySectorNote({lat:Number(r.lat),lon:Number(r.lon)},x.sectors,'gps');
+     $('storm-status').textContent=weather.available?'Previsão consultada':'Previsão indisponível';
+     $('weather-time').textContent=formatTime(x.consultedAt);
+     $('weather-origin').textContent=weather.available?'Fonte: Open-Meteo. Consulte os valores e avisos no painel acima.':'Previsão indisponível; não indica ausência de risco.';
+     const rows=(weather.hours||[]).map(h=>({time:Date.parse(h.start),probability:h.probability}));
+     updateGpsChance(rows,weather.fetchedAt||x.consultedAt);
+     // O painel GPS alternativo já inclui a mesma métrica: não duplicar o cartão.
+     const card=$('gps-chance-card');if(card&&weather.available)card.hidden=true;
+   }else{
+     // A busca manual modifica somente o seu próprio painel.
+     manualPreviewUntil=Date.now()+15*60000;
+   }
    if(!opts.silent)$('monitoramento').scrollIntoView({behavior:'smooth'});
- }catch(e){host.replaceChildren(element('p','Falha na consulta meteorológica. Confira sua conexão e tente novamente. A indisponibilidade não significa segurança.','manual-warning'));throw e;}
+ }catch(e){if(isLatest())host.replaceChildren(element('p','Falha na consulta meteorológica. Confira sua conexão e tente novamente. A indisponibilidade não significa segurança.','manual-warning'));throw e;}
 },refresh:async()=>{await renderActivity(true);}};
 setTimeout(poll,1000);polling=setInterval(poll,120000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){sendPosition();poll();}});
 })();

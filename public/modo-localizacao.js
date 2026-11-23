@@ -5,8 +5,23 @@ const gps=$('mode-gps'),manual=$('mode-manual');if(!gps||!manual)return;
 let mode='manual';
 const banner=$('location-mode-status');
 const gpsPanel=$('gps-mode-panel'),manualPanel=$('manual-mode-panel');
+const section=$('monitoramento');
 const monitorStatus=$('monitor-status');
-const manualResults=$('monitor-manual-weather');
+// Cada modo conserva seus próprios resultados e nunca mostra os dados do outro.
+const manualOutput=$('monitor-query-result');
+if(manualOutput && manualOutput.parentElement!==manualPanel)manualPanel.append(manualOutput);
+const gpsOutput=document.createElement('div');gpsOutput.id='gps-results';gpsOutput.className='gps-exclusive-results';
+gpsPanel.append(gpsOutput);
+for(const id of ['monitor-status','monitor-cards','weather-origin','weather-hours','simulation-alert','local-alerts','mobile-notice']){
+ const node=$(id);if(node)gpsOutput.append(node);
+}
+// Cartão com o mesmo estilo visual das métricas da pesquisa manual.
+const chance=document.createElement('div');chance.id='gps-chance-card';chance.className='manual-metric gps-chance-card';
+const title=document.createElement('small');title.textContent='Maior chance de chuva (24 h)';
+const value=document.createElement('strong');value.id='gps-chance-value';value.textContent='Aguardando consulta GPS';
+const info=document.createElement('span');info.id='gps-chance-info';info.textContent='Previsão horária da localização do dispositivo';
+chance.append(title,value,info);
+section.querySelector('.monitor-cards')?.after(chance);
 function setMode(next){
   mode=next;window.RadarLocationMode=next;
   gps.classList.toggle('is-selected',next==='gps');manual.classList.toggle('is-selected',next==='manual');
@@ -15,15 +30,17 @@ function setMode(next){
   if(next==='gps'){
     banner.replaceChildren();const b=document.createElement('strong');b.textContent='Modo atual: localização automática (GPS). ';
     banner.append(b,document.createTextNode('O navegador solicitará sua posição. Para alertas contínuos, mantenha esta página aberta, autorize a localização e as notificações.'));
-    monitorStatus.textContent='GPS selecionado. Clique em “Ativar monitoramento” e permita que o navegador acesse sua localização.';
+    // O estado da consulta por GPS é independente do histórico da busca manual.
+    if(!$('monitor-stop')?.disabled)monitorStatus.textContent='GPS selecionado. Clique em “Ativar monitoramento” e permita que o navegador acesse sua localização.';
   }else{
     // GPS monitoring must not remain active when the user intentionally selects manual mode.
     if(!$('monitor-stop').disabled)$('monitor-stop').click();
     banner.replaceChildren();const b=document.createElement('strong');b.textContent='Modo atual: busca manual. ';
     banner.append(b,document.createTextNode('Digite a cidade ou endereço. O resultado é uma consulta pontual, sem rastreamento e sem notificações automáticas.'));
-    monitorStatus.textContent='Busca manual selecionada. Informe uma cidade ou endereço acima.';
+    // Não modifique os cartões nem a última consulta do GPS ao alternar para manual.
   }
 }
+window.RadarLocationSetMode=setMode;
 gps.addEventListener('click',()=>setMode('gps'));
 manual.addEventListener('click',()=>setMode('manual'));
 setMode('manual');
@@ -42,7 +59,7 @@ retry.addEventListener('click',()=>{
    $('position-status').textContent='Precisão aproximada: '+Math.round(p.accuracy)+' m';
    monitorStatus.textContent='Posição aproximada encontrada. Consultando condições climáticas…';
    if(window.RadarMonitor?.consultPoint){
-     try{await window.RadarMonitor.consultPoint({...p,name:'Minha localização (GPS)'});}
+     try{await window.RadarMonitor.consultPoint({...p,name:'Minha localização (GPS)'},{fromGps:true});}
      catch(e){monitorStatus.textContent='A posição foi encontrada, mas não foi possível consultar todas as fontes. Tente novamente.';}
    }
  },err=>{
