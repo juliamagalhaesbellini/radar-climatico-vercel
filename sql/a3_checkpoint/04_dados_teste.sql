@@ -1,8 +1,8 @@
 -- ============================================================
 -- ETAPA 04 - DADOS FICTÍCIOS PARA AVALIAÇÃO ACADÊMICA
 -- ============================================================
--- NÃO são dados reais, não são alertas ativos e não devem alimentar
--- o Radar Climático oficial. Execute UMA VEZ no banco de demonstração.
+-- NÃO são dados reais.
+
 USE radar_climatico_a3_demo;
 START TRANSACTION;
 

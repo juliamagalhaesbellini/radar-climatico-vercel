@@ -1,8 +1,7 @@
 -- ============================================================
 -- ETAPA 07 - EXTRAIR O DDL *EXATO* DO BANCO REAL (LEITURA)
 -- ============================================================
--- Use apenas para consultar e salvar o DDL verdadeiro do TiDB.
--- Não execute o script demonstrativo contra este banco.
+
 USE radar_climatico_diagrama;
 SHOW CREATE DATABASE radar_climatico_diagrama;
 SHOW CREATE TABLE AreaRisco;

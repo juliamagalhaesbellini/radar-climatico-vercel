@@ -4,8 +4,7 @@
 -- Os recursos CREATE TRIGGER e CREATE PROCEDURE não estão disponíveis
 -- no TiDB/MySQL compatibility utilizado por esta aplicação.
 -- O conteúdo a seguir demonstra como seria feito em MySQL tradicional.
--- Não faz parte da implementação nem do modelo real do Radar Climático.
--- Requer MySQL (não TiDB) e um banco de demonstração separado.
+
 --
 -- Exemplo hipotético de tabela de auditoria exclusiva do MySQL:
 -- CREATE TABLE AuditoriaEventoMySQLDemo (
