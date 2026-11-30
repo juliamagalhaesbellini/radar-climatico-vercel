@@ -1,0 +1,12 @@
+Table,Create Table
+"PontoMeteorologico","CREATE TABLE `PontoMeteorologico` (
+  `id_ponto` bigint NOT NULL AUTO_INCREMENT,
+  `latitude_solicitada` decimal(10,7) NOT NULL,
+  `longitude_solicitada` decimal(10,7) NOT NULL,
+  `latitude_grade` decimal(10,7) DEFAULT NULL,
+  `longitude_grade` decimal(10,7) DEFAULT NULL,
+  `modelo` varchar(100) NOT NULL,
+  `fonte_url` varchar(1000) NOT NULL,
+  PRIMARY KEY (`id_ponto`) /*T![clustered_index] CLUSTERED */,
+  UNIQUE KEY `uq_ponto_modelo` (`latitude_solicitada`,`longitude_solicitada`,`modelo`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin AUTO_INCREMENT=30001"

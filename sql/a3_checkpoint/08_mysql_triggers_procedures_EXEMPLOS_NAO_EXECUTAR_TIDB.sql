@@ -1,0 +1,42 @@
+-- ============================================================
+-- DOCUMENTAÇÃO EXTRA PARA A RUBRICA - NÃO EXECUTAR NO TiDB!
+-- ============================================================
+-- Os recursos CREATE TRIGGER e CREATE PROCEDURE não estão disponíveis
+-- no TiDB/MySQL compatibility utilizado por esta aplicação.
+-- O conteúdo a seguir demonstra como seria feito em MySQL tradicional.
+-- Não faz parte da implementação nem do modelo real do Radar Climático.
+-- Requer MySQL (não TiDB) e um banco de demonstração separado.
+--
+-- Exemplo hipotético de tabela de auditoria exclusiva do MySQL:
+-- CREATE TABLE AuditoriaEventoMySQLDemo (
+--   id BIGINT AUTO_INCREMENT PRIMARY KEY,
+--   id_evento BIGINT NOT NULL,
+--   acao VARCHAR(30) NOT NULL,
+--   criado_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+-- );
+--
+-- TRIGGER hipotética:
+-- DELIMITER $$
+-- CREATE TRIGGER trg_evento_log_mysql
+-- AFTER INSERT ON EventoClimatico FOR EACH ROW
+-- BEGIN
+--   INSERT INTO AuditoriaEventoMySQLDemo (id_evento, acao)
+--   VALUES (NEW.id_evento, 'INSERT');
+-- END$$
+-- DELIMITER ;
+--
+-- STORED PROCEDURE hipotética:
+-- DELIMITER $$
+-- CREATE PROCEDURE sp_eventos_por_uf_mysql (IN p_uf VARCHAR(60))
+-- BEGIN
+--   SELECT ar.estado, COUNT(*) AS total_eventos
+--   FROM EventoClimatico e JOIN AreaRisco ar ON ar.id_area=e.id_area
+--   WHERE ar.estado=p_uf GROUP BY ar.estado;
+-- END$$
+-- DELIMITER ;
+--
+-- EQUIVALÊNCIA ADOTADA NO TIDB:
+-- 1) regras de consistência via PK, FK, NOT NULL, UNIQUE, CHECK;
+-- 2) consultas reutilizáveis via VIEW;
+-- 3) operações e validações condicionais na camada Node.js da API;
+-- 4) logs e auditoria na aplicação e na plataforma, quando aplicável.

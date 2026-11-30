@@ -1,0 +1,11 @@
+Table,Create Table
+"AreaRisco","CREATE TABLE `AreaRisco` (
+  `id_area` bigint NOT NULL AUTO_INCREMENT,
+  `nome_area` varchar(1000) NOT NULL,
+  `municipio` varchar(160) DEFAULT NULL,
+  `estado` varchar(60) DEFAULT NULL,
+  `latitude` decimal(10,7) DEFAULT NULL,
+  `longitude` decimal(10,7) DEFAULT NULL,
+  `data_cadastro` datetime(6) DEFAULT NULL,
+  PRIMARY KEY (`id_area`) /*T![clustered_index] CLUSTERED */
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin AUTO_INCREMENT=30175393"
