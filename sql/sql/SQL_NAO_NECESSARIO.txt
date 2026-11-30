@@ -1,4 +1,0 @@
-Nenhuma alteração de esquema ou carga de dados é exigida para publicar
-as melhorias visuais e de consulta deste pacote.
-O arquivo de consultas .sql nesta pasta é apenas para conferência (somente SELECT).
-NÃO execute scripts de criação ou importação no banco de produção.

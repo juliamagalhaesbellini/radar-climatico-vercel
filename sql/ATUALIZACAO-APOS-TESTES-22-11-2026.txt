@@ -1,7 +1,7 @@
 RADAR CLIMÁTICO — AJUSTES SOLICITADOS APÓS TESTAR O PREVIEW
 22 de novembro de 2026 — revisão 2
 
-O que foi modificado a partir dos sete prints:
+O que foi modificado:
 1. 'Pessoas registradas' virou 'Pessoas expostas ao risco (cadastradas)'.
    'Edificações registradas' virou 'Edificações em área de risco (cadastradas)'.
    IMPORTANTE: pessoas mapeadas não são necessariamente vítimas ou atingidas por desastre.
